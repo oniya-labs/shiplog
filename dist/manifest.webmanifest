@@ -1,0 +1,8 @@
+{
+  "name": "ShipLog",
+  "short_name": "ShipLog",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "theme_color": "#0f172a",
+  "background_color": "#ffffff"
+}

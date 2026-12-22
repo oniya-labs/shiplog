@@ -1,0 +1,14 @@
+[project]
+name = "shiplog"
+version = "0.1.0"
+oniya = "0.5.3"
+
+[build]
+src = "src"
+out = "dist"
+
+[pwa]
+name = "ShipLog"
+short_name = "ShipLog"
+theme_color = "#0f172a"
+background_color = "#ffffff"
