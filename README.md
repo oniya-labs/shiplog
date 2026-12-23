@@ -4,35 +4,33 @@ A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with
 
 ## Quick Start
 
-Requires **Node.js 18+** (or the **Oniya CLI**).
+Requires **Node.js 18+** (and optionally the **Oniya CLI**).
 
-### Option 1: Oniya CLI (Recommended)
-```bash
-git clone https://github.com/oniya-labs/shiplog.git
-cd shiplog
-oniya db check   # Inspect .env & Turso/SQLite DB config
-oniya dev --port 4173
-```
-
-### Option 2: npm
 ```bash
 git clone https://github.com/oniya-labs/shiplog.git
 cd shiplog
 npm install
+
+# Run with Oniya CLI:
+oniya db check && oniya dev --port 4173
+
+# Or run directly with npm:
 npm run dev
 ```
 
 Open **`http://127.0.0.1:4173/`** — pre-populated out of the box with 8 sample roadmap items across `Planned`, `In Progress`, and `Shipped`.
 
-> `dist/` is also committed in the repository, so you can run `npm start` or `npm test` immediately.
+> `dist/` is also committed in the repository, so you can run `npm start` or `npm test` without building first.
 
 ## Commands
 
 ```bash
-npm run build   # Compile index.oniya.md, pages/*.oniya.md, api.oniya.md -> dist/
-npm start       # Serve dist/ on http://127.0.0.1:4173 (override with PORT=...)
-npm run dev     # Build + start local server
-npm test        # Run API + typed client CRUD, filtering & validation tests
+oniya dev --port 4173  # Build & start with Oniya CLI (loads .env)
+oniya db check         # Inspect .env & verify Turso/SQLite DB config
+npm run build          # Compile index.oniya.md, pages/*.oniya.md, api.oniya.md -> dist/
+npm start              # Serve dist/ + /api/* on http://127.0.0.1:4173 (override with PORT=...)
+npm run dev            # Build + start local server
+npm test               # Run API + typed client CRUD, filtering & validation tests
 ```
 
 ## Features
