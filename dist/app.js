@@ -381,6 +381,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key.toLowerCase() === "n") { e.preventDefault(); openNewModal(); }
   else if (e.key.toLowerCase() === "b") { state.view = "board"; bindRoadmapView(); }
   else if (e.key.toLowerCase() === "l") { state.view = "list"; bindRoadmapView(); }
+  else if (e.key.toLowerCase() === "o") { window.open("./openapi.json", "_blank"); }
 });
 
 (function startRouter() {

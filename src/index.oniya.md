@@ -52,7 +52,10 @@ Search
 :::kbd key="N"
 New
 :::
+:::row
+:::kbd key="O"
 :::button size="sm" variant="ghost" href="./openapi.json" label="OpenAPI"
+:::
 :::
 :::
 :::
