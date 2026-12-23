@@ -1,8 +1,7 @@
-const CACHE = "shiplog-pwa-v2";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./api.js", "./client.js"];
+import localApi from "./api.js";
 
-let _apiPromise;
-const getAPI = () => (_apiPromise ||= import("./api.js"));
+const CACHE = "shiplog-pwa-v3";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -19,9 +18,19 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.pathname.startsWith("/api/")) {
-    event.respondWith(getAPI().then((m) => m.default.fetch(event.request)));
+    event.respondWith(localApi.fetch(event.request));
     return;
   }
   if (event.request.method !== "GET") return;
-  event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok && url.origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });

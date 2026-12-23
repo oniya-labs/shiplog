@@ -52,11 +52,11 @@ const appScript = `
     navigator.serviceWorker.register("./sw.js", { type: "module" }).catch(() => {});
   }
 
-  // Use Service Worker when active; seamlessly fall back to in-browser api.js on first load
+  // Always route /api/* through localApi in-page so it works immediately and reliably
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input.url;
-    if (url.startsWith("/api/") && !navigator.serviceWorker?.controller) {
+    if (url.startsWith("/api/") || url.startsWith(location.origin + "/api/")) {
       return localApi.fetch(new Request(new URL(url, location.origin), init));
     }
     return origFetch(input, init);
@@ -202,11 +202,10 @@ const htmlDoc = `<!doctype html>
 </html>
 `;
 
-const swJS = `const CACHE = "shiplog-pwa-v2";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./api.js", "./client.js"];
+const swJS = `import localApi from "./api.js";
 
-let _apiPromise;
-const getAPI = () => (_apiPromise ||= import("./api.js"));
+const CACHE = "shiplog-pwa-v3";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -223,11 +222,21 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.pathname.startsWith("/api/")) {
-    event.respondWith(getAPI().then((m) => m.default.fetch(event.request)));
+    event.respondWith(localApi.fetch(event.request));
     return;
   }
   if (event.request.method !== "GET") return;
-  event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok && url.origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });
 `;
 

@@ -88,11 +88,11 @@
     navigator.serviceWorker.register("./sw.js", { type: "module" }).catch(() => {});
   }
 
-  // Use Service Worker when active; seamlessly fall back to in-browser api.js on first load
+  // Always route /api/* through localApi in-page so it works immediately and reliably
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input.url;
-    if (url.startsWith("/api/") && !navigator.serviceWorker?.controller) {
+    if (url.startsWith("/api/") || url.startsWith(location.origin + "/api/")) {
       return localApi.fetch(new Request(new URL(url, location.origin), init));
     }
     return origFetch(input, init);
