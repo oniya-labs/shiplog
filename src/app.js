@@ -748,6 +748,7 @@ sidebarEl?.addEventListener("click", (e) => {
 
 // Wire header modal trigger & keyboard shortcuts
 document.getElementById("open-new-modal-btn")?.addEventListener("click", openNewRequestModal);
+document.getElementById("mobile-fab-btn")?.addEventListener("click", openNewRequestModal);
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "/") {

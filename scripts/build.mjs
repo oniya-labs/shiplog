@@ -122,18 +122,31 @@ const htmlDoc = `<!doctype html>
     .app-nav a[aria-current="page"] .on-badge { background: oklch(1 0 0 / 0.2); color: inherit; border-color: transparent; }
     .app-content { flex: 1; min-width: 0; }
     .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
-    .sb-mobile-only { display: none; }
+    .sb-mobile-only, .mobile-tabbar, .mobile-fab { display: none; }
     .sb-drawer { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; flex: 1; }
     @media (max-width: 900px) {
       .app-shell { flex-direction: column; }
-      .app-sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.75rem 1rem; gap: 0.75rem; }
+      .app-sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.65rem 1rem; gap: 0; }
       .sb-head { border-bottom: 0 !important; padding: 0 !important; }
       .sb-mobile-only { display: inline-flex; }
-      .sb-drawer { display: none; padding-top: 0.75rem; border-top: 1px solid var(--on-border); gap: 1rem; }
+      .mobile-tabbar { display: flex; }
+      .mobile-fab { display: inline-grid; }
+      .sb-drawer {
+        display: none;
+        position: fixed;
+        inset: 3.5rem 0 4rem 0;
+        z-index: 39;
+        background: var(--on-surface);
+        padding: 1rem 1.15rem 1.5rem;
+        overflow-y: auto;
+        border-top: 1px solid var(--on-border);
+        gap: 1.15rem;
+      }
       .app-sidebar[data-open="true"] .sb-drawer { display: flex; }
-      .app-nav { flex-direction: row; flex-wrap: wrap; }
-      .app-nav a, .app-nav button { width: auto; flex: 1 1 calc(50% - 0.35rem); }
-      .app-main { padding: 1.15rem 1rem 3rem; }
+      .sb-shortcuts, #open-new-modal-btn, .sb-workspace-group { display: none; }
+      .app-nav { flex-direction: column; gap: 0.3rem; }
+      .app-nav a, .app-nav button { width: 100%; }
+      .app-main { padding: 1.1rem 1rem calc(5.5rem + env(safe-area-inset-bottom)); }
       #roadmap-card #search-input { min-width: 0; width: 100%; }
       #roadmap-card .on-field { flex: 1 1 8rem; }
     }
@@ -173,7 +186,7 @@ const htmlDoc = `<!doctype html>
         <div class="on-stack on-gap-5">
           <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button"><i class="on-icon on-icon-plus" aria-hidden="true"></i> New Request</button>
 
-          <div class="on-stack on-gap-1">
+          <div class="on-stack on-gap-1 sb-workspace-group">
             <span class="sb-label">Workspace</span>
             <nav class="app-nav" aria-label="Primary">
               <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span class="on-row on-gap-2"><i class="on-icon on-icon-layers" aria-hidden="true"></i>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
@@ -230,7 +243,7 @@ const htmlDoc = `<!doctype html>
             <span class="on-muted">Compact Density</span>
             <input id="density-toggle" type="checkbox" role="switch" class="on-switch" />
           </label>
-          <div class="on-between on-text-xs on-muted" style="padding:0 0.25rem">
+          <div class="on-between on-text-xs on-muted sb-shortcuts" style="padding:0 0.25rem">
             <span><kbd class="on-kbd">/</kbd> Search · <kbd class="on-kbd">N</kbd> New</span>
             <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
           </div>
@@ -241,6 +254,13 @@ const htmlDoc = `<!doctype html>
       <main id="router-view" class="app-main"></main>
     </div>
   </div>
+  <button id="mobile-fab-btn" class="on-fab mobile-fab" type="button" aria-label="New Request"><i class="on-icon on-icon-plus" aria-hidden="true"></i></button>
+  <nav class="on-tabbar mobile-tabbar" aria-label="Mobile Navigation">
+    <a class="on-tabbar-item" href="#/" data-on-link="/"><i class="on-icon on-icon-layers" aria-hidden="true"></i><span>Roadmap</span></a>
+    <a class="on-tabbar-item" href="#/changelog" data-on-link="/changelog"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i><span>Changelog</span></a>
+    <a class="on-tabbar-item" href="#/insights" data-on-link="/insights"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i><span>Insights</span></a>
+    <a class="on-tabbar-item" href="#/api" data-on-link="/api"><i class="on-icon on-icon-code" aria-hidden="true"></i><span>API</span></a>
+  </nav>
   ${modalsHtml}
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>
   <script src="https://oniya-labs.github.io/core/assets/oniya-router.js" defer></script>
