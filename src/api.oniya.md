@@ -239,3 +239,174 @@ return _json({
   items: feedItems,
 }, 200, { "cache-control": "public, max-age=60" });
 ```
+
+:::endpoint method="GET" path="/render/roadmap" summary="Render Kanban Board or Table List HTML fragment from Markdown API"
+```js
+await _loadStore("items");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const initials = (n) => { const p = String(n || "IN").trim().split(/\s+/); return ((p[0]?.[0] || "") + (p[1]?.[0] || p[0]?.[1] || "")).toUpperCase() || "IN"; };
+const NEXT = { planned: "in-progress", "in-progress": "shipped", shipped: "planned" };
+const SV = { planned: "accent", "in-progress": "warning", shipped: "success" };
+const SL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
+const PV = { critical: "danger", high: "warning", medium: "accent", low: "" };
+const PL = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
+const votedSet = new Set(String(query.voted || "").split(",").filter(Boolean));
+
+let items = (_stores["items"] || []).slice();
+if (query.status) items = items.filter((i) => (i.status || "planned") === query.status);
+if (query.category && query.category !== "all") items = items.filter((i) => (i.category || "Feature") === query.category);
+if (query.priority && query.priority !== "all") items = items.filter((i) => (i.priority || "medium") === query.priority);
+if (query.milestone && query.milestone !== "all") items = items.filter((i) => (i.milestone || "Q1 2026") === query.milestone);
+if (query.quick === "urgent") items = items.filter((i) => i.priority === "critical" || i.priority === "high");
+if (query.quick === "voted") items = items.filter((i) => votedSet.has(i.id));
+if (query.q) {
+  const q = query.q.toLowerCase();
+  items = items.filter((i) =>
+    String(i.title || "").toLowerCase().includes(q) ||
+    String(i.key || i.id || "").toLowerCase().includes(q) ||
+    String(i.requester || "").toLowerCase().includes(q) ||
+    String(i.description || "").toLowerCase().includes(q) ||
+    String(i.category || "").toLowerCase().includes(q) ||
+    String(i.milestone || "").toLowerCase().includes(q)
+  );
+}
+const rank = { critical: 4, high: 3, medium: 2, low: 1 };
+items.sort((a, b) => {
+  if (query.sort === "newest") return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  if (query.sort === "priority") return ((rank[b.priority || "medium"] || 0) - (rank[a.priority || "medium"] || 0)) || ((Number(b.votes) || 0) - (Number(a.votes) || 0));
+  return (Number(b.votes) || 0) - (Number(a.votes) || 0);
+});
+
+const renderCard = (it) => {
+  const st = it.status || "planned", pri = it.priority || "medium", isV = votedSet.has(it.id), nxt = NEXT[st] || "planned";
+  const cc = Array.isArray(it.comments) ? it.comments.length : 0;
+  const key = it.key || ("SHIP-" + String(it.id || "0000").slice(-4).toUpperCase());
+  return `<div class="kb-card on-stack on-gap-2" draggable="true" data-item-id="${esc(it.id)}" data-open-issue="${esc(it.id)}">
+    <div class="on-between on-gap-2">
+      <div class="on-row on-gap-1 on-wrap"><span class="kb-key">${esc(key)}</span><span class="on-badge" ${PV[pri] ? `data-variant="${PV[pri]}"` : ""}>${PL[pri] || "Medium"}</span></div>
+      <button class="on-btn" data-size="sm" data-variant="${isV ? "primary" : ""}" data-upvote="${esc(it.id)}" type="button"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0}</button>
+    </div>
+    <strong style="font-size:0.9375rem;line-height:1.35">${esc(it.title)}</strong>
+    ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45">${esc(it.description)}</p>` : ""}
+    <div class="on-between on-wrap on-gap-1" style="padding-top:0.25rem;border-top:1px solid var(--on-border)">
+      <div class="on-row on-gap-1 on-wrap"><span class="on-badge">${esc(it.category || "Feature")}</span>${it.milestone ? `<span class="on-badge">${esc(it.milestone)}</span>` : ""}</div>
+      <div class="on-row on-gap-1">
+        ${it.requester ? `<span class="on-avatar" data-size="sm" title="${esc(it.requester)}">${esc(initials(it.requester))}</span>` : ""}
+        ${cc ? `<span class="on-row on-gap-1 on-text-xs on-muted"><i class="on-icon on-icon-file-text" aria-hidden="true"></i>${cc}</span>` : ""}
+        <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${esc(it.id)}" type="button" title="Quick Edit"><i class="on-icon on-icon-edit" aria-hidden="true"></i></button>
+        <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${esc(it.id)}" data-status="${esc(st)}" type="button" title="Move to ${SL[nxt]}"><i class="on-icon on-icon-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>`;
+};
+
+let html = "";
+if (query.view === "list") {
+  html = items.length
+    ? `<div class="on-table-wrap"><table class="on-table"><thead><tr><th scope="col">ID</th><th scope="col">Request</th><th scope="col">Requester</th><th scope="col">Stage</th><th scope="col">Priority</th><th scope="col">Milestone</th><th scope="col">Votes</th></tr></thead><tbody>${items.map((it) => {
+        const st = it.status || "planned", pri = it.priority || "medium", isV = votedSet.has(it.id);
+        const key = it.key || ("SHIP-" + String(it.id || "0000").slice(-4).toUpperCase());
+        return `<tr style="cursor:pointer" data-open-issue="${esc(it.id)}"><td><span class="kb-key">${esc(key)}</span></td><td><strong>${esc(it.title)}</strong>${it.description ? `<div class="on-text-xs on-muted">${esc(it.description)}</div>` : ""}</td><td class="on-text-xs on-muted">${esc(it.requester || "Internal")}</td><td><span class="on-badge" data-variant="${SV[st] || "accent"}">${SL[st] || esc(st)}</span></td><td><span class="on-badge" ${PV[pri] ? `data-variant="${PV[pri]}"` : ""}>${PL[pri] || "Medium"}</span></td><td class="on-text-xs">${esc(it.milestone || "Q1 2026")}</td><td><button class="on-btn" data-size="sm" data-variant="${isV ? "primary" : ""}" data-upvote="${esc(it.id)}" type="button"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0}</button></td></tr>`;
+      }).join("")}</tbody></table></div>`
+    : '<div class="on-empty"><p class="on-muted on-text-sm" style="margin:0">No requests match the current filters.</p></div>';
+} else {
+  const cols = [["planned", "Scoped & prioritized"], ["in-progress", "Active engineering"], ["shipped", "Released to production"]];
+  html = `<div class="on-grid on-grid-1 on-md-grid-3 on-gap-4">${cols.map(([col, desc]) => {
+    const colItems = items.filter((it) => (it.status || "planned") === col);
+    return `<div class="kb-col" data-drop-status="${col}"><div class="on-between"><div class="on-stack" style="gap:0.1rem"><div class="on-row on-gap-2"><span class="kb-dot" data-status="${col}"></span><strong class="on-text-sm">${SL[col]}</strong><span class="on-badge">${colItems.length}</span></div><span class="on-text-xs on-muted">${desc}</span></div><button class="on-btn" data-size="sm" data-variant="ghost" data-add-status="${col}" type="button" title="Add to ${SL[col]}"><i class="on-icon on-icon-plus" aria-hidden="true"></i></button></div><div class="on-stack on-gap-2">${colItems.length ? colItems.map(renderCard).join("") : '<div class="on-empty" style="padding:1.5rem 0.75rem"><p class="on-muted on-text-xs" style="margin:0">Drop cards here</p></div>'}</div></div>`;
+  }).join("")}</div>`;
+}
+return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+```
+
+:::endpoint method="GET" path="/render/changelog" summary="Render Changelog HTML fragment from Markdown API"
+```js
+await _loadStore("items");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const releases = [
+  { version: "v0.5.4", title: "Pure Markdown Shell & Multi-Page Architecture", notes: "Added :::shell, :::sidebar, :::drawer, :::tabbar, :::fab, :::router-view, and full Markdown API business logic.", date: "2026-12-23" },
+  { version: "v0.5.3", title: "Markdown API + Typed Client + PWA Auto-Wiring", notes: "Compiles api.oniya.md into api.js, client.js, openapi.json, and offline Service Worker.", date: "2026-12-22" },
+  { version: "v0.5.2", title: "Oniya Bind, Agent Studio & Signature Presets", notes: "Added 18 personality presets, zero-JS .on-collapse, and local WebGPU Agent Studio.", date: "2026-12-21" },
+];
+const shipped = (_stores["items"] || []).filter((i) => i.status === "shipped").map((i) => ({
+  issueId: i.id, version: i.milestone || "Shipped", title: i.title,
+  notes: i.description || `${i.category || "Feature"} · ${i.votes || 0} votes`,
+  date: (i.createdAt || "").slice(0, 10) || "Current cycle",
+}));
+const html = [...releases, ...shipped].map((c) => {
+  const link = c.issueId ? `/issue/${esc(c.issueId)}` : `/release/${encodeURIComponent(c.version)}`;
+  return `<div class="on-stack on-gap-1" style="padding:0.85rem 0;border-bottom:1px solid var(--on-border)"><div class="on-between on-wrap on-gap-2"><div class="on-row on-gap-2 on-wrap"><span class="on-badge" data-variant="success">${esc(c.version)}</span><a href="#${link}" data-on-link="${link}" style="font-weight:600;color:inherit;text-decoration:none">${esc(c.title)}</a></div><div class="on-row on-gap-2"><span class="on-text-xs on-muted">${esc(c.date)}</span><a class="on-btn" data-size="sm" data-variant="ghost" href="#${link}" data-on-link="${link}">Details <i class="on-icon on-icon-arrow-right" aria-hidden="true"></i></a></div></div>${c.notes ? `<p class="on-text-xs on-muted" style="margin:0">${esc(c.notes)}</p>` : ""}</div>`;
+}).join("");
+return new Response(html || '<p class="on-muted on-text-sm">No releases published yet.</p>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+```
+
+:::endpoint method="GET" path="/render/insights" summary="Render Insights HTML fragments from Markdown API"
+```js
+await _loadStore("items");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SV = { planned: "accent", "in-progress": "warning", shipped: "success" };
+const SL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
+const PL = { critical: "Critical Priority", high: "High Priority", medium: "Medium Priority", low: "Low Priority" };
+const items = _stores["items"] || [];
+const total = items.length || 1;
+const cats = {}, pris = {};
+for (const it of items) {
+  cats[it.category || "Feature"] = (cats[it.category || "Feature"] || 0) + 1;
+  const pk = PL[it.priority || "medium"] || "Medium Priority";
+  pris[pk] = (pris[pk] || 0) + 1;
+}
+const bars = (obj) => items.length
+  ? Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, n]) => {
+      const pct = Math.round((n / total) * 100);
+      return `<div class="on-stack on-gap-1"><div class="on-between on-text-xs"><strong>${esc(k)}</strong><span class="on-mono">${n} (${pct}%)</span></div><progress class="on-progress" value="${pct}" max="100"></progress></div>`;
+    }).join("")
+  : '<p class="on-muted on-text-sm">No data yet.</p>';
+const top = items.slice().sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0)).slice(0, 5);
+const topHtml = top.length
+  ? top.map((it, idx) => `<div class="on-between on-wrap on-gap-2" style="padding:0.55rem 0;border-bottom:1px solid var(--on-border)"><div class="on-row on-gap-2 on-wrap"><span class="on-badge">#${idx + 1}</span><a href="#/issue/${esc(it.id)}" data-on-link="/issue/${esc(it.id)}" style="font-weight:600;color:inherit;text-decoration:none">${esc(it.title)}</a><span class="on-badge">${esc(it.category || "Feature")}</span><span class="on-badge" data-variant="${SV[it.status || "planned"]}">${SL[it.status || "planned"]}</span></div><span class="on-badge" data-variant="accent"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0} votes</span></div>`).join("")
+  : '<p class="on-muted on-text-sm">No requests yet.</p>';
+return _json({ categoriesHtml: bars(cats), prioritiesHtml: bars(pris), topHtml });
+```
+
+:::endpoint method="GET" path="/render/issue/:id" summary="Render Issue Detail HTML fragments & fields from Markdown API"
+```js
+await _loadStore("items");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
+const item = (_stores["items"] || []).find((i) => String(i.id) === String(params.id));
+if (!item) return _json({ error: "Not found" }, 404);
+const key = item.key || ("SHIP-" + String(item.id || "0000").slice(-4).toUpperCase());
+const stages = ["planned", "in-progress", "shipped"];
+const cur = Math.max(0, stages.indexOf(item.status || "planned"));
+const comments = Array.isArray(item.comments) ? item.comments : [];
+return _json({
+  item,
+  key,
+  breadcrumbHtml: `<nav class="on-breadcrumb" aria-label="Breadcrumb"><a href="#/" data-on-link="/" style="color:inherit;text-decoration:none">Roadmap</a><span>/</span><span aria-current="page">${esc(key)}</span></nav>`,
+  stepperHtml: `<ol class="on-steps">${stages.map((s, i) => `<li class="on-step" data-status="${i < cur ? "done" : i === cur ? "active" : ""}"><span class="on-step-dot">${i + 1}</span><span>${SL[s]}</span></li>`).join("")}</ol>`,
+  commentsHtml: comments.length
+    ? comments.map((c) => `<div class="on-card" style="padding:0.55rem 0.75rem"><p class="on-text-xs" style="margin:0">${esc(c.text)}</p><span class="on-text-xs on-muted">${esc((c.createdAt || "").replace("T", " ").slice(0, 16))}</span></div>`).join("")
+    : '<p class="on-text-xs on-muted" style="margin:0">No updates yet.</p>',
+});
+```
+
+:::endpoint method="GET" path="/render/release/:version" summary="Render Release Detail HTML fragments from Markdown API"
+```js
+await _loadStore("items");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const version = decodeURIComponent(params.version || "");
+const releases = [
+  { version: "v0.5.4", title: "Pure Markdown Shell & Multi-Page Architecture", notes: "Added :::shell, :::sidebar, :::drawer, :::tabbar, :::fab, :::router-view, and full Markdown API business logic.", date: "2026-12-23" },
+  { version: "v0.5.3", title: "Markdown API + Typed Client + PWA Auto-Wiring", notes: "Compiles api.oniya.md into api.js, client.js, openapi.json, and offline Service Worker.", date: "2026-12-22" },
+  { version: "v0.5.2", title: "Oniya Bind, Agent Studio & Signature Presets", notes: "Added 18 personality presets, zero-JS .on-collapse, and local WebGPU Agent Studio.", date: "2026-12-21" },
+];
+const rel = releases.find((r) => r.version === version) || releases[0];
+const shipped = (_stores["items"] || []).filter((i) => i.status === "shipped");
+return _json({
+  release: rel,
+  bodyHtml: `<p class="on-text-sm" style="margin:0">${esc(rel.notes)}</p><div class="on-row on-gap-2"><span class="on-badge">Released: ${esc(rel.date)}</span><span class="on-badge" data-variant="accent">Oniya v0.5.4</span></div>`,
+  shippedHtml: shipped.length
+    ? shipped.map((it) => `<div class="on-between on-wrap on-gap-2" style="padding:0.6rem 0;border-bottom:1px solid var(--on-border)"><div class="on-row on-gap-2 on-wrap"><span class="kb-key">${esc(it.key || ("SHIP-" + String(it.id).slice(-4).toUpperCase()))}</span><a href="#/issue/${esc(it.id)}" data-on-link="/issue/${esc(it.id)}" style="font-weight:600;color:inherit;text-decoration:none">${esc(it.title)}</a><span class="on-badge">${esc(it.category || "Feature")}</span></div><span class="on-badge" data-variant="success"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0} votes</span></div>`).join("")
+    : '<p class="on-muted on-text-sm">No shipped roadmap items linked yet.</p>',
+});
+```

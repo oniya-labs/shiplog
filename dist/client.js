@@ -52,6 +52,16 @@ export function createClient(baseUrl = "", defaultHeaders = {}) {
     getReleasesByVersion: (version, opts = {}) => request("GET", `/api/releases/${encodeURIComponent(version)}`, undefined, opts),
     /** JSON Feed 1.1 of shipped releases and roadmap items (GET /api/feed) */
     getFeed: (opts = {}) => request("GET", `/api/feed`, undefined, opts),
+    /** Render Kanban Board or Table List HTML fragment from Markdown API (GET /api/render/roadmap) */
+    getRenderRoadmap: (opts = {}) => request("GET", `/api/render/roadmap`, undefined, opts),
+    /** Render Changelog HTML fragment from Markdown API (GET /api/render/changelog) */
+    getRenderChangelog: (opts = {}) => request("GET", `/api/render/changelog`, undefined, opts),
+    /** Render Insights HTML fragments from Markdown API (GET /api/render/insights) */
+    getRenderInsights: (opts = {}) => request("GET", `/api/render/insights`, undefined, opts),
+    /** Render Issue Detail HTML fragments & fields from Markdown API (GET /api/render/issue/:id) */
+    getRenderIssueById: (id, opts = {}) => request("GET", `/api/render/issue/${encodeURIComponent(id)}`, undefined, opts),
+    /** Render Release Detail HTML fragments from Markdown API (GET /api/render/release/:version) */
+    getRenderReleaseByVersion: (version, opts = {}) => request("GET", `/api/render/release/${encodeURIComponent(version)}`, undefined, opts),
   };
 }
 

@@ -228,6 +228,76 @@
         },
         "summary": "JSON Feed 1.1 of shipped releases and roadmap items"
       }
+    },
+    "/api/render/roadmap": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Render Kanban Board or Table List HTML fragment from Markdown API"
+      }
+    },
+    "/api/render/changelog": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Render Changelog HTML fragment from Markdown API"
+      }
+    },
+    "/api/render/insights": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Render Insights HTML fragments from Markdown API"
+      }
+    },
+    "/api/render/issue/{id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Render Issue Detail HTML fragments & fields from Markdown API",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/render/release/{version}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Render Release Detail HTML fragments from Markdown API",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   }
 }
