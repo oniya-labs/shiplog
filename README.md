@@ -52,9 +52,9 @@ ONIYA_DB=sqlite npm start
 # Turso (libSQL HTTP, zero deps)
 TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm start
 
-# MongoDB Atlas (requires: npm install mongodb)
+# MongoDB Atlas (Node: npm install mongodb; Deno/Edge: auto unpkg/npm:)
 MONGODB_URI="mongodb+srv://user:pass@cluster.mongodb.net/shiplog" npm start
 
-# PostgreSQL / Neon (requires: npm install pg)
+# PostgreSQL / Neon (Neon HTTP zero-dep via DATABASE_URL/NEON_HTTP_URL, or npm install pg)
 DATABASE_URL="postgres://..." npm start
 ```
