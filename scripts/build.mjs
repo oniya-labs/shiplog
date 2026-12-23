@@ -88,14 +88,28 @@ const htmlDoc = `<!doctype html>
       </div>
       <div class="on-row on-gap-2 on-wrap">
         <button id="open-new-modal-btn" class="on-btn" data-variant="primary" data-size="sm" type="button">+ New Request</button>
-        <select class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value)">
-          <option value="minimal" selected>Minimal</option>
+        <select id="preset-select" class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value)">
+          <option value="default">Default</option>
+          <option value="minimal">Minimal</option>
           <option value="swiss">Swiss</option>
           <option value="obsidian">Obsidian</option>
           <option value="nordic">Nordic</option>
           <option value="classic">Classic</option>
           <option value="platinum">Platinum</option>
+          <option value="espresso">Espresso</option>
+          <option value="matcha">Matcha</option>
+          <option value="ocean">Ocean</option>
+          <option value="brutal">Brutal</option>
+          <option value="blueprint">Blueprint</option>
+          <option value="newspaper">Newspaper</option>
+          <option value="glass">Glass</option>
+          <option value="pastel">Pastel</option>
+          <option value="arcade">Arcade</option>
+          <option value="comic">Comic</option>
+          <option value="cyberpunk">Cyberpunk</option>
+          <option value="terminal">Terminal</option>
         </select>
+        <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"minimal";if(ps&&sp)ps.value=sp;}catch(e){}</script>
         <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
       </div>
     </div>
