@@ -1,5 +1,6 @@
 import localApi from "./api.js";
 import { createClient } from "./client.js";
+import routes from "./routes.js";
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js", { type: "module" }).catch(() => {});
@@ -31,10 +32,6 @@ let priorityFilter = "all";
 let searchQuery = "";
 let sortBy = "votes";
 let activeItemId = null;
-
-const listEl = document.getElementById("items-list");
-const changelogEl = document.getElementById("changelog-list");
-const healthBadge = document.getElementById("api-health-badge");
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -129,7 +126,7 @@ function renderCard(it, voted, compact = false) {
         </div>
         <div class="on-row on-gap-1">
           ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button" title="Inspect & Edit">Details</button>
+          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button">Details</button>
           <button class="on-btn" data-size="sm" data-variant="ghost" data-delete="${escapeHtml(it.id)}" type="button" aria-label="Delete">✕</button>
         </div>
       </div>
@@ -138,17 +135,15 @@ function renderCard(it, voted, compact = false) {
 }
 
 async function renderItems() {
+  const listEl = document.getElementById("items-list");
+  if (!listEl) return;
+
   const allItems = await api.getItems().catch(() => []);
   updateStats(allItems);
 
   let items = allItems.slice();
-
-  if (categoryFilter !== "all") {
-    items = items.filter((it) => (it.category || "Feature") === categoryFilter);
-  }
-  if (priorityFilter !== "all") {
-    items = items.filter((it) => (it.priority || "medium") === priorityFilter);
-  }
+  if (categoryFilter !== "all") items = items.filter((it) => (it.category || "Feature") === categoryFilter);
+  if (priorityFilter !== "all") items = items.filter((it) => (it.priority || "medium") === priorityFilter);
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
     items = items.filter((it) =>
@@ -188,13 +183,15 @@ async function renderItems() {
         </div>
       `;
     }).join("")}</div>`;
-    renderChangelog(allItems);
+    if (!allItems.length) {
+      listEl.insertAdjacentHTML("beforeend", '<div class="on-row on-gap-2" style="margin-top:0.75rem"><button class="on-btn" data-variant="primary" data-size="sm" id="empty-seed-btn" type="button">Load Sample Enterprise Roadmap</button><button class="on-btn" data-size="sm" id="empty-new-btn" type="button">+ New Request</button></div>');
+      document.getElementById("empty-seed-btn")?.addEventListener("click", seedRoadmap);
+      document.getElementById("empty-new-btn")?.addEventListener("click", openNewRequestModal);
+    }
     return;
   }
 
-  if (currentFilter) {
-    items = items.filter((it) => (it.status || "planned") === currentFilter);
-  }
+  if (currentFilter) items = items.filter((it) => (it.status || "planned") === currentFilter);
 
   if (!items.length) {
     listEl.innerHTML = `
@@ -204,17 +201,20 @@ async function renderItems() {
       </div>
     `;
     document.getElementById("empty-seed-btn")?.addEventListener("click", seedRoadmap);
-    renderChangelog(allItems);
     return;
   }
 
   listEl.innerHTML = items.map((it) => renderCard(it, voted, false)).join("");
-  renderChangelog(allItems);
 }
 
-async function renderChangelog(allItemsCache) {
-  const logs = await api.getChangelog().catch(() => []);
-  const items = allItemsCache || (await api.getItems().catch(() => []));
+async function renderChangelog() {
+  const changelogEl = document.getElementById("changelog-list");
+  if (!changelogEl) return;
+
+  const [logs, items] = await Promise.all([
+    api.getChangelog().catch(() => []),
+    api.getItems().catch(() => []),
+  ]);
   const shippedItems = items
     .filter((i) => i.status === "shipped")
     .map((i) => ({
@@ -243,8 +243,86 @@ async function renderChangelog(allItemsCache) {
   `).join("");
 }
 
-// Issue Detail Modal (<dialog class="on-dialog">)
-function ensureModal() {
+async function checkHealth() {
+  const healthBadge = document.getElementById("api-health-badge");
+  if (!healthBadge) return;
+  try {
+    const h = await api.getHealth();
+    if (h?.ok) {
+      healthBadge.textContent = `API: Online (${h.version})`;
+      healthBadge.dataset.variant = "success";
+    }
+  } catch {
+    healthBadge.textContent = "API: Offline";
+    healthBadge.dataset.variant = "danger";
+  }
+}
+
+// Modal 1: New Request Modal (<dialog class="on-dialog">)
+function ensureNewRequestModal() {
+  let dlg = document.getElementById("new-request-modal");
+  if (dlg) return dlg;
+  dlg = document.createElement("dialog");
+  dlg.id = "new-request-modal";
+  dlg.className = "on-dialog";
+  dlg.style.maxWidth = "34rem";
+  dlg.style.width = "calc(100vw - 2rem)";
+  dlg.innerHTML = `
+    <form id="new-request-form" class="on-stack on-gap-3">
+      <div class="on-between">
+        <strong class="on-text-lg">New Roadmap Request</strong>
+        <button id="new-modal-close" class="on-btn" data-size="sm" data-variant="ghost" type="button">✕</button>
+      </div>
+      <div class="on-field"><label class="on-label" for="n-title">Title</label><input id="n-title" name="title" class="on-input" placeholder="e.g. SSO / SAML enterprise login" required /></div>
+      <div class="on-grid on-grid-3 on-gap-2">
+        <div class="on-field"><label class="on-label" for="n-cat">Category</label><select id="n-cat" name="category" class="on-select"><option>Feature</option><option>Bug</option><option>DX</option><option>Performance</option><option>Security</option></select></div>
+        <div class="on-field"><label class="on-label" for="n-pri">Priority</label><select id="n-pri" name="priority" class="on-select"><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option><option value="low">Low</option></select></div>
+        <div class="on-field"><label class="on-label" for="n-mile">Milestone</label><select id="n-mile" name="milestone" class="on-select"><option>Q1 2026</option><option>Q2 2026</option><option>Backlog</option></select></div>
+      </div>
+      <div class="on-field"><label class="on-label" for="n-desc">Specification / Impact</label><textarea id="n-desc" name="description" class="on-textarea" rows="3" placeholder="Describe customer impact or acceptance criteria..."></textarea></div>
+      <div class="on-between">
+        <span class="on-text-xs on-muted">Shortcut: press N anywhere</span>
+        <button class="on-btn" data-variant="primary" data-size="sm" type="submit">Submit Request</button>
+      </div>
+    </form>
+  `;
+  document.body.appendChild(dlg);
+  dlg.querySelector("#new-modal-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.querySelector("#new-request-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const title = String(fd.get("title") || "").trim();
+    if (!title) return;
+    const created = await api.createItems({
+      title,
+      category: String(fd.get("category") || "Feature"),
+      priority: String(fd.get("priority") || "medium"),
+      milestone: String(fd.get("milestone") || "Q1 2026"),
+      description: String(fd.get("description") || "").trim(),
+      status: "planned",
+      votes: 1,
+      createdAt: new Date().toISOString(),
+    });
+    const voted = getVoted();
+    if (created?.id) voted.add(created.id);
+    saveVoted(voted);
+    e.target.reset();
+    dlg.close();
+    toast("Request submitted!");
+    await Promise.all([renderItems(), renderChangelog()]);
+  });
+  return dlg;
+}
+
+function openNewRequestModal() {
+  const dlg = ensureNewRequestModal();
+  dlg.showModal();
+  dlg.querySelector("#n-title")?.focus();
+}
+
+// Modal 2: Request Detail & Activity Modal (<dialog class="on-dialog">)
+function ensureItemModal() {
   let dlg = document.getElementById("item-modal");
   if (dlg) return dlg;
   dlg = document.createElement("dialog");
@@ -282,10 +360,8 @@ function ensureModal() {
     </div>
   `;
   document.body.appendChild(dlg);
-
   dlg.querySelector("#modal-close-btn").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-
   dlg.querySelector("#modal-edit-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeItemId) return;
@@ -299,9 +375,8 @@ function ensureModal() {
     });
     toast("Request updated");
     dlg.close();
-    renderItems();
+    await Promise.all([renderItems(), renderChangelog()]);
   });
-
   dlg.querySelector("#modal-comment-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeItemId) return;
@@ -316,7 +391,6 @@ function ensureModal() {
     renderModalComments(comments);
     renderItems();
   });
-
   return dlg;
 }
 
@@ -339,7 +413,7 @@ async function openItemModal(id) {
   const item = await api.getItemsById(id).catch(() => null);
   if (!item) return;
   activeItemId = id;
-  const dlg = ensureModal();
+  const dlg = ensureItemModal();
   dlg.querySelector("#m-title").value = item.title || "";
   dlg.querySelector("#m-cat").value = item.category || "Feature";
   dlg.querySelector("#m-pri").value = item.priority || "medium";
@@ -359,177 +433,138 @@ async function seedRoadmap() {
   await api.createItems({ title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog.", status: "planned", votes: 15, createdAt: new Date(now - 2000).toISOString() });
   await api.createItems({ title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes and votes.", status: "planned", votes: 9, createdAt: new Date(now - 1000).toISOString() });
   toast("Seeded 5 enterprise roadmap items!");
-  await renderItems();
+  await Promise.all([renderItems(), renderChangelog()]);
 }
 
-async function checkHealth() {
-  try {
-    const h = await api.getHealth();
-    if (healthBadge && h?.ok) {
-      healthBadge.textContent = `API: Online (${h.version})`;
-      healthBadge.dataset.variant = "success";
-    }
-  } catch {
-    if (healthBadge) {
-      healthBadge.textContent = "API: Offline";
-      healthBadge.dataset.variant = "danger";
-    }
-  }
-}
+function bindRoadmapView() {
+  const listEl = document.getElementById("items-list");
+  if (!listEl) return;
 
-// Form submission
-document.querySelector('form[action="/api/items"]')?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const title = String(fd.get("title") || "").trim();
-  const category = String(fd.get("category") || "Feature").trim();
-  const priority = String(fd.get("priority") || "medium").trim();
-  const milestone = String(fd.get("milestone") || "Q1 2026").trim();
-  const description = String(fd.get("description") || "").trim();
-  if (!title) return;
-  const created = await api.createItems({
-    title,
-    category,
-    priority,
-    milestone,
-    description,
-    status: "planned",
-    votes: 1,
-    createdAt: new Date().toISOString(),
+  listEl.addEventListener("click", async (e) => {
+    const ins = e.target.closest("[data-inspect]");
+    if (ins) return openItemModal(ins.dataset.inspect);
+    const up = e.target.closest("[data-upvote]");
+    if (up) {
+      const id = up.dataset.upvote;
+      const voted = getVoted();
+      const cur = Number(up.dataset.votes || 0);
+      const nextVotes = voted.has(id) ? Math.max(0, cur - 1) : cur + 1;
+      if (voted.has(id)) voted.delete(id);
+      else voted.add(id);
+      saveVoted(voted);
+      await api.updateItemsById(id, { votes: nextVotes });
+      return renderItems();
+    }
+    const tog = e.target.closest("[data-toggle]");
+    if (tog) {
+      const next = NEXT_STATUS[tog.dataset.status] || "planned";
+      await api.updateItemsById(tog.dataset.toggle, { status: next });
+      toast(`Moved to ${STATUS_LABEL[next]}`);
+      return renderItems();
+    }
+    const del = e.target.closest("[data-delete]");
+    if (del) {
+      await api.deleteItemsById(del.dataset.delete);
+      toast("Request removed");
+      return renderItems();
+    }
   });
-  const voted = getVoted();
-  if (created?.id) voted.add(created.id);
-  saveVoted(voted);
-  e.target.reset();
-  toast("Request submitted!");
-  await renderItems();
-});
 
-// Card actions (vote, move, inspect, delete)
-listEl?.addEventListener("click", async (e) => {
-  const ins = e.target.closest("[data-inspect]");
-  if (ins) return openItemModal(ins.dataset.inspect);
+  let dragId = null;
+  listEl.addEventListener("dragstart", (e) => {
+    const card = e.target.closest("[data-item-id]");
+    if (!card) return;
+    dragId = card.dataset.itemId;
+    e.dataTransfer?.setData("text/plain", dragId);
+  });
+  listEl.addEventListener("dragover", (e) => {
+    const col = e.target.closest("[data-drop-status]");
+    if (!col) return;
+    e.preventDefault();
+    col.style.outline = "2px dashed var(--on-accent)";
+  });
+  listEl.addEventListener("dragleave", (e) => {
+    const col = e.target.closest("[data-drop-status]");
+    if (col) col.style.outline = "";
+  });
+  listEl.addEventListener("drop", async (e) => {
+    const col = e.target.closest("[data-drop-status]");
+    if (!col) return;
+    e.preventDefault();
+    col.style.outline = "";
+    const id = dragId || e.dataTransfer?.getData("text/plain");
+    dragId = null;
+    if (!id) return;
+    const next = col.dataset.dropStatus;
+    await api.updateItemsById(id, { status: next });
+    toast(`Moved to ${STATUS_LABEL[next] || next}`);
+    renderItems();
+  });
 
-  const up = e.target.closest("[data-upvote]");
-  if (up) {
-    const id = up.dataset.upvote;
-    const voted = getVoted();
-    const cur = Number(up.dataset.votes || 0);
-    const nextVotes = voted.has(id) ? Math.max(0, cur - 1) : cur + 1;
-    if (voted.has(id)) voted.delete(id);
-    else voted.add(id);
-    saveVoted(voted);
-    await api.updateItemsById(id, { votes: nextVotes });
-    return renderItems();
-  }
-  const tog = e.target.closest("[data-toggle]");
-  if (tog) {
-    const next = NEXT_STATUS[tog.dataset.status] || "planned";
-    await api.updateItemsById(tog.dataset.toggle, { status: next });
-    toast(`Moved to ${STATUS_LABEL[next]}`);
-    return renderItems();
-  }
-  const del = e.target.closest("[data-delete]");
-  if (del) {
-    await api.deleteItemsById(del.dataset.delete);
-    toast("Request removed");
-    return renderItems();
-  }
-});
+  document.getElementById("view-board")?.addEventListener("click", () => { setViewMode("board"); renderItems(); });
+  document.getElementById("view-list")?.addEventListener("click", () => { setViewMode("list"); renderItems(); });
+  document.getElementById("filter-all")?.addEventListener("click", () => { currentFilter = ""; setActiveFilterBtn("filter-all"); renderItems(); });
+  document.getElementById("filter-planned")?.addEventListener("click", () => { currentFilter = "planned"; setActiveFilterBtn("filter-planned"); renderItems(); });
+  document.getElementById("filter-progress")?.addEventListener("click", () => { currentFilter = "in-progress"; setActiveFilterBtn("filter-progress"); renderItems(); });
+  document.getElementById("filter-shipped")?.addEventListener("click", () => { currentFilter = "shipped"; setActiveFilterBtn("filter-shipped"); renderItems(); });
 
-// Drag & drop between Kanban columns
-let dragId = null;
-listEl?.addEventListener("dragstart", (e) => {
-  const card = e.target.closest("[data-item-id]");
-  if (!card) return;
-  dragId = card.dataset.itemId;
-  e.dataTransfer?.setData("text/plain", dragId);
-});
-listEl?.addEventListener("dragover", (e) => {
-  const col = e.target.closest("[data-drop-status]");
-  if (!col) return;
-  e.preventDefault();
-  col.style.outline = "2px dashed var(--on-accent)";
-});
-listEl?.addEventListener("dragleave", (e) => {
-  const col = e.target.closest("[data-drop-status]");
-  if (col) col.style.outline = "";
-});
-listEl?.addEventListener("drop", async (e) => {
-  const col = e.target.closest("[data-drop-status]");
-  if (!col) return;
-  e.preventDefault();
-  col.style.outline = "";
-  const id = dragId || e.dataTransfer?.getData("text/plain");
-  dragId = null;
-  if (!id) return;
-  const next = col.dataset.dropStatus;
-  await api.updateItemsById(id, { status: next });
-  toast(`Moved to ${STATUS_LABEL[next] || next}`);
+  const searchInp = document.getElementById("search-input");
+  if (searchInp) { searchInp.value = searchQuery; searchInp.addEventListener("input", (e) => { searchQuery = e.target.value.trim(); renderItems(); }); }
+  const catSel = document.getElementById("category-filter");
+  if (catSel) { catSel.value = categoryFilter; catSel.addEventListener("change", (e) => { categoryFilter = e.target.value; renderItems(); }); }
+  const priSel = document.getElementById("priority-filter");
+  if (priSel) { priSel.value = priorityFilter; priSel.addEventListener("change", (e) => { priorityFilter = e.target.value; renderItems(); }); }
+  const sortSel = document.getElementById("sort-select");
+  if (sortSel) { sortSel.value = sortBy; sortSel.addEventListener("change", (e) => { sortBy = e.target.value; renderItems(); }); }
+
+  setViewMode(viewMode);
   renderItems();
-});
+}
 
-// Toolbar & workspace controls
-document.getElementById("view-board")?.addEventListener("click", () => { setViewMode("board"); renderItems(); });
-document.getElementById("view-list")?.addEventListener("click", () => { setViewMode("list"); renderItems(); });
-document.getElementById("filter-all")?.addEventListener("click", () => { currentFilter = ""; setActiveFilterBtn("filter-all"); renderItems(); });
-document.getElementById("filter-planned")?.addEventListener("click", () => { currentFilter = "planned"; setActiveFilterBtn("filter-planned"); renderItems(); });
-document.getElementById("filter-progress")?.addEventListener("click", () => { currentFilter = "in-progress"; setActiveFilterBtn("filter-progress"); renderItems(); });
-document.getElementById("filter-shipped")?.addEventListener("click", () => { currentFilter = "shipped"; setActiveFilterBtn("filter-shipped"); renderItems(); });
-
-document.getElementById("search-input")?.addEventListener("input", (e) => { searchQuery = e.target.value.trim(); renderItems(); });
-document.getElementById("category-filter")?.addEventListener("change", (e) => { categoryFilter = e.target.value; renderItems(); });
-document.getElementById("priority-filter")?.addEventListener("change", (e) => { priorityFilter = e.target.value; renderItems(); });
-document.getElementById("sort-select")?.addEventListener("change", (e) => { sortBy = e.target.value; renderItems(); });
-
-document.getElementById("seed-btn")?.addEventListener("click", seedRoadmap);
-
-document.getElementById("export-btn")?.addEventListener("click", async () => {
-  const items = await api.getItems().catch(() => []);
-  const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "shiplog-roadmap.json";
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast(`Exported ${items.length} items`);
-});
-
-document.getElementById("import-btn")?.addEventListener("click", () => {
-  const inp = document.createElement("input");
-  inp.type = "file";
-  inp.accept = "application/json";
-  inp.onchange = async () => {
-    const file = inp.files?.[0];
-    if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (!Array.isArray(data)) throw new Error("Expected JSON array");
-      let count = 0;
-      for (const it of data) {
-        if (it?.title) {
-          await api.createItems({ ...it, id: undefined });
-          count++;
+function bindApiView() {
+  checkHealth();
+  document.getElementById("seed-btn")?.addEventListener("click", seedRoadmap);
+  document.getElementById("export-btn")?.addEventListener("click", async () => {
+    const items = await api.getItems().catch(() => []);
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "shiplog-roadmap.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Exported ${items.length} items`);
+  });
+  document.getElementById("import-btn")?.addEventListener("click", () => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json";
+    inp.onchange = async () => {
+      const file = inp.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error("Expected JSON array");
+        let count = 0;
+        for (const it of data) {
+          if (it?.title) { await api.createItems({ ...it, id: undefined }); count++; }
         }
+        toast(`Imported ${count} items`);
+      } catch (err) {
+        toast(`Import failed: ${err.message}`, "danger");
       }
-      toast(`Imported ${count} items`);
-      renderItems();
-    } catch (err) {
-      toast(`Import failed: ${err.message}`, "danger");
-    }
-  };
-  inp.click();
-});
+    };
+    inp.click();
+  });
+  document.getElementById("clear-btn")?.addEventListener("click", async () => {
+    const items = await api.getItems().catch(() => []);
+    for (const it of items) await api.deleteItemsById(it.id);
+    saveVoted(new Set());
+    toast("Cleared all roadmap items");
+  });
+}
 
-document.getElementById("clear-btn")?.addEventListener("click", async () => {
-  const items = await api.getItems().catch(() => []);
-  for (const it of items) await api.deleteItemsById(it.id);
-  saveVoted(new Set());
-  toast("Cleared all roadmap items");
-  await renderItems();
-});
-
-// Keyboard shortcuts (/ search, N new request, B board, L list)
+// Wire header modal trigger & keyboard shortcuts
+document.getElementById("open-new-modal-btn")?.addEventListener("click", openNewRequestModal);
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "/") {
@@ -537,9 +572,7 @@ document.addEventListener("keydown", (e) => {
     document.getElementById("search-input")?.focus();
   } else if (e.key.toLowerCase() === "n") {
     e.preventDefault();
-    const col = document.getElementById("submit-collapse");
-    if (col) col.open = true;
-    document.getElementById("title")?.focus();
+    openNewRequestModal();
   } else if (e.key.toLowerCase() === "b") {
     setViewMode("board");
     renderItems();
@@ -549,6 +582,24 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-setViewMode("board");
-checkHealth();
-renderItems();
+// Start OniyaRouter across compiled .oniya.md pages
+function startRouter() {
+  const router = window.OniyaRouter;
+  if (!router) return setTimeout(startRouter, 20);
+  for (const [path, page] of Object.entries(routes)) {
+    router.route(path, () => {
+      document.title = page.title;
+      return page.html;
+    });
+  }
+  router.notFound(() => routes["/"].html);
+  window.addEventListener("oniya:route", (e) => {
+    const p = e.detail?.path || "/";
+    if (p === "/") bindRoadmapView();
+    else if (p === "/changelog") renderChangelog();
+    else if (p === "/api") bindApiView();
+  });
+  router.start({ view: "#router-view", mode: "hash", transition: "fade" });
+}
+
+startRouter();

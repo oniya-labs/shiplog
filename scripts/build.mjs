@@ -6,6 +6,7 @@ import { renderAPI, renderClient, renderMarkdown, renderOpenAPI } from "../../co
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const srcDir = path.join(root, "src");
+const pagesDir = path.join(srcDir, "pages");
 const distDir = path.join(root, "dist");
 
 fs.mkdirSync(distDir, { recursive: true });
@@ -16,43 +17,73 @@ fs.writeFileSync(path.join(distDir, "api.js"), renderAPI(apiSrc));
 fs.writeFileSync(path.join(distDir, "client.js"), renderClient(apiSrc));
 fs.writeFileSync(path.join(distDir, "openapi.json"), renderOpenAPI(apiSrc));
 
-// 2. Compile Markdown UI -> index.html (zero hardcoded page sections)
-const indexSrc = fs.readFileSync(path.join(srcDir, "index.oniya.md"), "utf8");
-const rendered = renderMarkdown(indexSrc);
-const theme = rendered.theme || "light";
-const preset = rendered.preset || "swiss";
+// 2. Compile .oniya.md pages -> routes.js
+const makeResponsive = (html) =>
+  html
+    .replaceAll('class="on-grid-4 on-gap-4"', 'class="on-grid on-grid-2 on-md-grid-4 on-gap-4"')
+    .replaceAll('class="on-grid-3 on-gap-4"', 'class="on-grid on-grid-1 on-md-grid-3 on-gap-4"')
+    .replaceAll('class="on-grid-2 on-gap-4"', 'class="on-grid on-grid-1 on-md-grid-2 on-gap-4"');
 
-const responsiveHtml = rendered.html
-  .replaceAll('class="on-grid-4 on-gap-4"', 'class="on-grid on-grid-2 on-md-grid-4 on-gap-4"')
-  .replaceAll('class="on-grid-3 on-gap-4"', 'class="on-grid on-grid-1 on-md-grid-3 on-gap-4"')
-  .replaceAll('class="on-grid-2 on-gap-4"', 'class="on-grid on-grid-1 on-md-grid-2 on-gap-4"');
+const routeEntries = [
+  ["/", "roadmap.oniya.md"],
+  ["/changelog", "changelog.oniya.md"],
+  ["/api", "api.oniya.md"],
+];
+
+const routesObj = {};
+for (const [routePath, file] of routeEntries) {
+  const md = fs.readFileSync(path.join(pagesDir, file), "utf8");
+  const rendered = renderMarkdown(md);
+  routesObj[routePath] = {
+    title: rendered.title || "ShipLog",
+    html: `<div class="on-stack on-gap-4">${makeResponsive(rendered.html)}</div>`,
+  };
+}
+
+fs.writeFileSync(
+  path.join(distDir, "routes.js"),
+  `// Compiled from src/pages/*.oniya.md\nexport default ${JSON.stringify(routesObj, null, 2)};\n`
+);
+
+// 3. Read root frontmatter for shell theme/preset
+const indexMeta = renderMarkdown(fs.readFileSync(path.join(srcDir, "index.oniya.md"), "utf8"));
+const theme = indexMeta.theme || "light";
+const preset = indexMeta.preset || "minimal";
 
 const htmlDoc = `<!doctype html>
 <html lang="en" data-on-theme="${theme}" data-on-preset="${preset}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${rendered.title}</title>
+  <title>${indexMeta.title || "ShipLog"}</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-themes.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-icons-line.css" />
   <style>
     .app-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--on-border); background: color-mix(in oklch, var(--on-bg) 90%, transparent); backdrop-filter: blur(12px); }
-    .app-inner { max-width: 76rem; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .app-inner { max-width: 76rem; margin: 0 auto; padding: 0.7rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
     .app-main { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
   </style>
   <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p)document.documentElement.setAttribute("data-on-preset",p);}catch(e){}</script>
 </head>
 <body>
   <header class="app-header">
     <div class="app-inner">
-      <div class="on-row on-gap-2">
-        <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.15rem" aria-hidden="true"></i>
-        <strong>ShipLog</strong>
-        <span class="on-badge" data-variant="accent">Enterprise · v0.5.3</span>
+      <div class="on-row on-gap-3 on-wrap">
+        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
+          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.15rem" aria-hidden="true"></i>
+          <strong>ShipLog</strong>
+        </a>
+        <nav class="on-row on-gap-1 app-nav" aria-label="Primary">
+          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/">Roadmap</a>
+          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog">Changelog</a>
+          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api">API &amp; Data</a>
+        </nav>
       </div>
       <div class="on-row on-gap-2 on-wrap">
+        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" data-size="sm" type="button">+ New Request</button>
         <select class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value)">
           <option value="minimal" selected>Minimal</option>
           <option value="swiss">Swiss</option>
@@ -61,29 +92,24 @@ const htmlDoc = `<!doctype html>
           <option value="classic">Classic</option>
           <option value="platinum">Platinum</option>
         </select>
-        <a class="on-btn" data-variant="ghost" data-size="sm" href="./openapi.json" target="_blank">OpenAPI 3.1</a>
         <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
       </div>
     </div>
   </header>
-  <main class="app-main">
-    <div class="on-stack on-gap-4">
-      ${responsiveHtml}
-    </div>
-  </main>
+  <main id="router-view" class="app-main"></main>
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>
+  <script src="https://oniya-labs.github.io/core/assets/oniya-router.js" defer></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
 `;
 
-// 3. Copy client runtime & emit PWA Service Worker + Manifest
 fs.copyFileSync(path.join(srcDir, "app.js"), path.join(distDir, "app.js"));
 
 const swJS = `import localApi from "./api.js";
 
-const CACHE = "shiplog-pwa-v4";
-const CORE = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./api.js", "./client.js"];
+const CACHE = "shiplog-pwa-v5";
+const CORE = ["./", "./index.html", "./app.js", "./routes.js", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -131,4 +157,4 @@ fs.writeFileSync(path.join(distDir, "index.html"), htmlDoc);
 fs.writeFileSync(path.join(distDir, "sw.js"), swJS);
 fs.writeFileSync(path.join(distDir, "manifest.webmanifest"), JSON.stringify(manifest, null, 2) + "\n");
 
-console.log("Built ShipLog into dist/: index.html, app.js, api.js, client.js, openapi.json, sw.js, manifest.webmanifest");
+console.log("Built multi-page ShipLog into dist/: index.html, routes.js, app.js, api.js, client.js, openapi.json, sw.js, manifest.webmanifest");

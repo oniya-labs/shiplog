@@ -1,7 +1,7 @@
 import localApi from "./api.js";
 
-const CACHE = "shiplog-pwa-v4";
-const CORE = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./api.js", "./client.js"];
+const CACHE = "shiplog-pwa-v5";
+const CORE = ["./", "./index.html", "./app.js", "./routes.js", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
