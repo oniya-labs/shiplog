@@ -7,7 +7,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { 
 const origFetch = window.fetch.bind(window);
 let useServerApi = false;
 const serverProbe = location.protocol.startsWith("http")
-  ? origFetch("/api/health").then((r) => (r.ok ? r.json() : null)).then((h) => { if (h?.serverDb) useServerApi = true; }).catch(() => {})
+  ? Promise.all([
+      origFetch("/api/health").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      origFetch("/api/stats").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([h, s]) => { if (h?.serverDb && typeof s?.total === "number") useServerApi = true; }).catch(() => {})
   : Promise.resolve();
 
 window.fetch = async (input, init) => {
