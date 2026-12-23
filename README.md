@@ -41,17 +41,24 @@ npm test        # Run API + typed client CRUD, filtering & validation tests
   - `modals.oniya.md` — `:::dialog` modals for **New Request** (`N`) and **Quick Edit**.
 - **Markdown API (`src/api.oniya.md`):** Compiles to universal `dist/api.js` (`fetch(request)`), typed `dist/client.js`, `dist/openapi.json`, and `GET /api/feed` (JSON Feed 1.1) with `CacheStorage` persistence and Service Worker (`dist/sw.js`).
 
-## Optional Database Mode (`@oniya-labs/ui/db`)
+## Database Mode (Turso + Local SQLite)
 
-By default, ShipLog runs 100% offline in the browser (`CacheStorage`). To switch to a shared server database with zero code changes, pass any supported env var to `npm start`:
+ShipLog runs in **Database Mode** by default via `@oniya-labs/ui/db`:
+
+- **Turso (libSQL Cloud, zero dependencies):** Copy `.env.example` to `.env` and set your credentials, then run `npm start`:
 
 ```bash
-# Local SQLite (Node 22+ built-in, zero deps)
-ONIYA_DB=sqlite npm start
+cp .env.example .env
+# Edit .env with TURSO_DATABASE_URL and TURSO_AUTH_TOKEN
+npm start
+```
 
-# Turso (libSQL HTTP, zero deps)
-TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm start
+- **Zero-config Local SQLite:** If `TURSO_DATABASE_URL` is not set, `npm start` automatically persists to a local `oniya.db` SQLite file (Node 22+ built-in).
+- **Static Offline Fallback:** When deployed statically (e.g. GitHub Pages) with no API server, the browser automatically falls back to `CacheStorage`.
 
+Other supported `@oniya-labs/ui/db` drivers:
+
+```bash
 # MongoDB Atlas (Node: npm install mongodb; Deno/Edge: auto unpkg/npm:)
 MONGODB_URI="mongodb+srv://user:pass@cluster.mongodb.net/shiplog" npm start
 

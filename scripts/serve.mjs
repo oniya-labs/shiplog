@@ -4,17 +4,38 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(__dirname, "..", "dist");
+const rootDir = path.resolve(__dirname, "..");
+const distDir = path.join(rootDir, "dist");
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "127.0.0.1";
 
-const hasServerDb = Boolean(
-  process.env.ONIYA_DB ||
-  process.env.MONGODB_URI ||
-  process.env.TURSO_DATABASE_URL ||
-  process.env.DATABASE_URL ||
-  process.env.UPSTASH_REDIS_REST_URL
-);
+// Load .env if present (zero dependencies)
+const envFile = path.join(rootDir, ".env");
+if (fs.existsSync(envFile)) {
+  for (const raw of fs.readFileSync(envFile, "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq === -1) continue;
+    const k = line.slice(0, eq).trim();
+    const v = line.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    if (k && !(k in process.env)) process.env[k] = v;
+  }
+}
+
+// Always run in Database Mode: Turso when TURSO_DATABASE_URL is set, local SQLite (oniya.db) otherwise
+if (!process.env.ONIYA_DB && !process.env.TURSO_DATABASE_URL && !process.env.MONGODB_URI && !process.env.DATABASE_URL && !process.env.UPSTASH_REDIS_REST_URL) {
+  process.env.ONIYA_DB = "sqlite";
+  process.env.ONIYA_SQLITE_PATH ||= path.join(rootDir, "oniya.db");
+}
+
+const activeDriver = process.env.TURSO_DATABASE_URL
+  ? "turso"
+  : process.env.MONGODB_URI
+    ? "mongodb"
+    : process.env.DATABASE_URL
+      ? "postgres"
+      : process.env.ONIYA_DB || "sqlite";
 
 let apiMod = null;
 const getApi = async () => (apiMod ||= (await import("../dist/api.js")).default);
@@ -34,7 +55,7 @@ const MIME = {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${host}:${port}`);
 
-  if (hasServerDb && url.pathname.startsWith("/api/")) {
+  if (url.pathname.startsWith("/api/")) {
     try {
       const api = await getApi();
       const chunks = [];
@@ -75,5 +96,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`ShipLog running at http://${host}:${port}/ (mode=${hasServerDb ? "server-db" : "browser-cache"})`);
+  console.log(`ShipLog running at http://${host}:${port}/ (db=${activeDriver})`);
+  if (activeDriver === "sqlite" && !process.env.TURSO_DATABASE_URL) {
+    console.log("Tip: Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in .env to connect to Turso Cloud.");
+  }
 });
