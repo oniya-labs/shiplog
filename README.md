@@ -1,6 +1,6 @@
 # ShipLog — Oniya Markdown UI + Markdown API
 
-A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with Oniya Markdown UI + Markdown API** (`src/pages/*.oniya.md` + `src/api.oniya.md`) with zero frontend framework dependencies.
+A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with Oniya Markdown UI + Markdown API** (`src/index.oniya.md`, `src/pages/*.oniya.md`, and `src/api.oniya.md`) with zero frontend framework dependencies.
 
 ## Quick Start (Standalone)
 
@@ -13,25 +13,30 @@ npm install
 npm run dev
 ```
 
-Open **`http://127.0.0.1:4173/`**.
+Open **`http://127.0.0.1:4173/`** — pre-populated out of the box with 8 sample roadmap items across `Planned`, `In Progress`, and `Shipped`.
 
-> Note: `dist/` is also pre-built in the repo, so you can run `npm start` immediately or `npm test` to verify the API & client lifecycle.
+> `dist/` is also committed in the repository, so you can run `npm start` or `npm test` immediately.
 
 ## Commands
 
 ```bash
-npm run build   # Compile src/pages/*.oniya.md + src/api.oniya.md -> dist/
-npm start       # Serve dist/ on http://127.0.0.1:4173
+npm run build   # Compile index.oniya.md, pages/*.oniya.md, api.oniya.md -> dist/
+npm start       # Serve dist/ on http://127.0.0.1:4173 (override with PORT=...)
 npm run dev     # Build + start local server
-npm test        # Run API + typed client CRUD/filter/validation tests
+npm test        # Run API + typed client CRUD, filtering & validation tests
 ```
 
-## Architecture
+## Features
 
-- **Markdown Pages (`src/pages/`):**
-  - `roadmap.oniya.md` (`#/`) — KPI strip, cycle delivery progress bar, 3-column drag-and-drop Kanban board, List view, search, category/priority/milestone filters
-  - `changelog.oniya.md` (`#/changelog`) — Release timeline synced with shipped roadmap items
-  - `insights.oniya.md` (`#/insights`) — Category/priority breakdown bars & top-voted leaderboard
-  - `api.oniya.md` (`#/api`) — Workspace data controls (Seed, Export/Import JSON, Clear) & OpenAPI table
-  - `modals.oniya.md` — New Request & Request Detail/Activity dialogs (`:::dialog`)
-- **Markdown API (`src/api.oniya.md`):** Compiles to universal `dist/api.js` (`fetch(request)`), typed `dist/client.js`, and `dist/openapi.json` with `CacheStorage` persistence and Service Worker (`dist/sw.js`).
+- **Pure Markdown App Shell & Multi-Page Router (`src/index.oniya.md` + `oniya-router.js`):**
+  - **Desktop:** Sticky `17rem` left sidebar with Workspace nav, Quick Views (`High & Critical`, `Q1 2026 Cycle`, `My Upvoted`), live `Q1 2026 Delivery` progress, 18 signature theme presets, Light/Dark toggle, and Compact Density switch.
+  - **Mobile (`<= 900px`):** Compact sticky header with overlay drawer, native `.on-tabbar` bottom navigation, and `.on-fab` quick-create button.
+- **6 Compiled Markdown Pages (`src/pages/`):**
+  - `roadmap.oniya.md` (`#/`) — KPI strip, cycle delivery bar, 3-column drag-and-drop Kanban board, Table List view, search (`/`), category/priority/milestone filters, and sort.
+  - `issue.oniya.md` (`#/issue/<id>`) — Dedicated issue detail page with `.on-breadcrumb`, 3-stage `.on-steps` workflow stepper, full spec/owner/requester editor, permalink copy, and activity updates.
+  - `changelog.oniya.md` (`#/changelog`) — Release timeline synced with shipped roadmap items + JSON Feed & CSV export.
+  - `release.oniya.md` (`#/release/<version>`) — Dedicated release detail page with notes and shipped items.
+  - `insights.oniya.md` (`#/insights`) — Category/priority distribution bars & top-voted leaderboard.
+  - `api.oniya.md` (`#/api`) — Seed, Import/Export JSON, Export CSV, JSON Feed 1.1, Clear All, and endpoint table.
+  - `modals.oniya.md` — `:::dialog` modals for **New Request** (`N`) and **Quick Edit**.
+- **Markdown API (`src/api.oniya.md`):** Compiles to universal `dist/api.js` (`fetch(request)`), typed `dist/client.js`, `dist/openapi.json`, and `GET /api/feed` (JSON Feed 1.1) with `CacheStorage` persistence and Service Worker (`dist/sw.js`).
