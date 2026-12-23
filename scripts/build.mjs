@@ -156,7 +156,7 @@ const appScript = `
 `;
 
 const htmlDoc = `<!doctype html>
-<html lang="en" data-on-theme="light" data-on-preset="nordic">
+<html lang="en" data-on-theme="light" data-on-preset="minimal">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
