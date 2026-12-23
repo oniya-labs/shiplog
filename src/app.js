@@ -350,19 +350,29 @@ function openCommandPalette() {
       { label: "Apply Preset: Blueprint", run: () => window.Oniya?.setPreset("blueprint") },
       { label: "Apply Preset: Platinum", run: () => window.Oniya?.setPreset("platinum") },
     ];
+    let selIdx = 0;
     const renderCmds = (q = "") => {
       const list = $("cmd-list");
       const filtered = actions.filter((a) => a.label.toLowerCase().includes(q.toLowerCase()));
-      list.innerHTML = filtered.map((a, i) => `<button class="on-cmd-item" type="button" data-cmd-idx="${actions.indexOf(a)}">${a.label}</button>`).join("") || '<div class="on-text-xs on-muted" style="padding:0.75rem">No matching commands</div>';
+      selIdx = Math.max(0, Math.min(selIdx, Math.max(0, filtered.length - 1)));
+      list.innerHTML = filtered.map((a, i) => `<button class="on-cmd-item" type="button" data-cmd-idx="${actions.indexOf(a)}" style="${i === selIdx ? "background:var(--on-surface-muted)" : ""}">${a.label}</button>`).join("") || '<div class="on-text-xs on-muted" style="padding:0.75rem">No matching commands</div>';
+      list.children[selIdx]?.scrollIntoView({ block: "nearest" });
     };
-    $("cmd-input").addEventListener("input", (e) => renderCmds(e.target.value));
+    $("cmd-input").addEventListener("input", (e) => { selIdx = 0; renderCmds(e.target.value); });
+    $("cmd-input").addEventListener("keydown", (e) => {
+      const items = $("cmd-list")?.querySelectorAll("[data-cmd-idx]");
+      if (!items?.length) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); selIdx = (selIdx + 1) % items.length; renderCmds($("cmd-input").value); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); selIdx = (selIdx - 1 + items.length) % items.length; renderCmds($("cmd-input").value); }
+      else if (e.key === "Enter") { e.preventDefault(); items[selIdx]?.click(); }
+    });
     $("cmd-list").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-cmd-idx]");
       if (!btn) return;
       dlg.close();
       actions[Number(btn.dataset.cmdIdx)]?.run();
     });
-    dlg._render = renderCmds;
+    dlg._render = () => { selIdx = 0; renderCmds(""); };
   }
   $("cmd-input").value = "";
   dlg._render("");
