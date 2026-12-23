@@ -2,6 +2,8 @@
 
 A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with Oniya Markdown UI + Markdown API** (`src/index.oniya.md`, `src/pages/*.oniya.md`, and `src/api.oniya.md`) with zero frontend framework dependencies.
 
+![ShipLog Preview](./docs/preview.png)
+
 ## Quick Start
 
 Runs directly with the **Oniya CLI** (pure Go — **no Node.js required** to serve or manage the database). Node.js 18+ is only optional if you want to run `npm run build` / `npm test`.
