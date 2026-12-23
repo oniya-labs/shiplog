@@ -18,7 +18,7 @@ window.fetch = async (input, init) => {
 
 const api = createClient();
 const VOTED_KEY = "shiplog-voted-ids";
-const BOOT_KEY = "shiplog-bootstrapped";
+const CLEARED_KEY = "shiplog-cleared";
 const NEXT_STATUS = { planned: "in-progress", "in-progress": "shipped", shipped: "planned" };
 const STATUS_VARIANT = { planned: "accent", "in-progress": "warning", shipped: "success" };
 const STATUS_LABEL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
@@ -215,8 +215,7 @@ function renderCard(it, voted, compact = false) {
 
 async function ensureBootstrapped() {
   let items = await api.getItems().catch(() => []);
-  if (!items.length && !localStorage.getItem(BOOT_KEY)) {
-    localStorage.setItem(BOOT_KEY, "1");
+  if (!items.length && !localStorage.getItem(CLEARED_KEY)) {
     await seedRoadmap(true);
     items = await api.getItems().catch(() => []);
   }
@@ -520,15 +519,21 @@ async function openItemModal(id) {
 }
 
 async function seedRoadmap(silent = false) {
+  localStorage.removeItem(CLEARED_KEY);
   const now = Date.now();
-  await api.createItems({ key: "SHIP-101", requester: "Acme Corp", title: "SAML 2.0 & OIDC Enterprise SSO", category: "Security", priority: "critical", milestone: "Q1 2026", description: "Role-based access control, SCIM directory sync, and Okta/Azure AD integration.", status: "in-progress", votes: 42, createdAt: new Date(now - 86400000 * 3).toISOString(), comments: [{ text: "Okta metadata parser completed in staging.", createdAt: new Date(now - 3600000 * 4).toISOString() }] });
-  await api.createItems({ key: "SHIP-102", requester: "Mobile Team", title: "Offline-first Mobile PWA Sync", category: "Feature", priority: "high", milestone: "Q1 2026", description: "Background Service Worker sync with CacheStorage persistence and zero-backend routing.", status: "shipped", votes: 31, createdAt: new Date(now - 86400000 * 5).toISOString() });
-  await api.createItems({ key: "SHIP-103", requester: "DX Guild", title: "Typed client.js & OpenAPI 3.1 Generator", category: "DX", priority: "high", milestone: "Q1 2026", description: "Compile api.oniya.md directly into zero-dep ESM client & OpenAPI 3.1 spec.", status: "in-progress", votes: 24, createdAt: new Date(now - 86400000 * 2).toISOString() });
-  await api.createItems({ key: "SHIP-104", requester: "Northstar AI", title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog with diff summaries.", status: "planned", votes: 15, createdAt: new Date(now - 86400000 * 4).toISOString() });
-  await api.createItems({ key: "SHIP-105", requester: "FinSec Ops", title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes, approvals, and votes.", status: "planned", votes: 9, createdAt: new Date(now - 86400000 * 1).toISOString() });
-  await api.createItems({ key: "SHIP-106", requester: "Core Infra", title: "Sub-50ms Edge Cache Hydration", category: "Performance", priority: "high", milestone: "Q1 2026", description: "Pre-warm CacheStorage indices on Service Worker install for instant cold starts.", status: "shipped", votes: 19, createdAt: new Date(now - 86400000 * 6).toISOString() });
+  const defaults = [
+    { key: "SHIP-101", requester: "Acme Corp", owner: "Auth Team", title: "SAML 2.0 & OIDC Enterprise SSO", category: "Security", priority: "critical", milestone: "Q1 2026", description: "Role-based access control, SCIM directory sync, and Okta/Azure AD integration.", status: "in-progress", votes: 42, createdAt: new Date(now - 86400000 * 3).toISOString(), comments: [{ text: "Okta metadata parser completed in staging.", createdAt: new Date(now - 3600000 * 4).toISOString() }, { text: "SCIM group mapping PR under security review.", createdAt: new Date(now - 3600000).toISOString() }] },
+    { key: "SHIP-102", requester: "Mobile Team", owner: "PWA Core", title: "Offline-first Mobile PWA Sync", category: "Feature", priority: "high", milestone: "Q1 2026", description: "Background Service Worker sync with CacheStorage persistence and zero-backend routing.", status: "shipped", votes: 31, createdAt: new Date(now - 86400000 * 5).toISOString(), comments: [{ text: "Verified offline CRUD on iOS Safari & Android Chrome.", createdAt: new Date(now - 86400000).toISOString() }] },
+    { key: "SHIP-103", requester: "DX Guild", owner: "SDK Team", title: "Typed client.js & OpenAPI 3.1 Generator", category: "DX", priority: "high", milestone: "Q1 2026", description: "Compile api.oniya.md directly into zero-dep ESM client & OpenAPI 3.1 spec.", status: "in-progress", votes: 24, createdAt: new Date(now - 86400000 * 2).toISOString() },
+    { key: "SHIP-104", requester: "Northstar AI", owner: "Integrations", title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog with diff summaries.", status: "planned", votes: 15, createdAt: new Date(now - 86400000 * 4).toISOString() },
+    { key: "SHIP-105", requester: "FinSec Ops", owner: "Compliance", title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes, approvals, and votes.", status: "planned", votes: 12, createdAt: new Date(now - 86400000 * 1).toISOString() },
+    { key: "SHIP-106", requester: "Core Infra", owner: "Edge Team", title: "Sub-50ms Edge Cache Hydration", category: "Performance", priority: "high", milestone: "Q1 2026", description: "Pre-warm CacheStorage indices on Service Worker install for instant cold starts.", status: "shipped", votes: 19, createdAt: new Date(now - 86400000 * 6).toISOString() },
+    { key: "SHIP-107", requester: "Design Systems", owner: "UI Core", title: "18 Signature Theme Presets & Compact Mode", category: "Feature", priority: "medium", milestone: "Q1 2026", description: "Instant OKLCH theme switching with Platinum, Blueprint, Newspaper, and Compact density.", status: "shipped", votes: 27, createdAt: new Date(now - 86400000 * 7).toISOString() },
+    { key: "SHIP-108", requester: "Cloud Ops", owner: "API Team", title: "Rate-Limit Headers & Token Bucket Telemetry", category: "Bug", priority: "low", milestone: "Backlog", description: "Expose X-RateLimit-Remaining headers on all generated :::endpoint handlers.", status: "planned", votes: 6, createdAt: new Date(now - 3600000 * 12).toISOString() },
+  ];
+  for (const item of defaults) await api.createItems(item);
   if (!silent) {
-    toast("Seeded 6 enterprise roadmap items!");
+    toast("Seeded 8 enterprise roadmap items!");
     await Promise.all([renderItems(), renderChangelog()]);
   }
 }
@@ -709,6 +714,7 @@ function bindApiView() {
     const items = await api.getItems().catch(() => []);
     for (const it of items) await api.deleteItemsById(it.id);
     saveVoted(new Set());
+    localStorage.setItem(CLEARED_KEY, "1");
     toast("Cleared all roadmap items");
   });
 }
