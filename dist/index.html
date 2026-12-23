@@ -27,23 +27,23 @@
     /* Enterprise Sidebar Shell */
     .app-shell { display: flex; min-height: 100vh; }
     .app-sidebar {
-      width: 16.5rem;
+      width: 17rem;
       flex-shrink: 0;
       border-right: 1px solid var(--on-border);
       background: var(--on-surface);
-      padding: 1.1rem 0.9rem;
+      padding: 1.35rem 1.1rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 1.5rem;
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
     }
-    .sb-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-fg-muted); padding: 0 0.5rem; }
-    .app-nav { display: flex; flex-direction: column; gap: 0.2rem; }
-    .app-nav a, .app-nav button { justify-content: space-between; width: 100%; font-weight: 500; }
+    .sb-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-fg-muted); padding: 0 0.6rem; margin-bottom: 0.15rem; }
+    .app-nav { display: flex; flex-direction: column; gap: 0.35rem; }
+    .app-nav a, .app-nav button { justify-content: space-between; width: 100%; font-weight: 500; padding: 0.5rem 0.65rem; }
     .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
     .app-nav a[aria-current="page"] .on-badge { background: oklch(1 0 0 / 0.2); color: inherit; border-color: transparent; }
     .app-content { flex: 1; min-width: 0; }
@@ -73,7 +73,7 @@
 <body>
   <div class="app-shell">
     <aside class="app-sidebar">
-      <div class="on-stack on-gap-4">
+      <div class="on-stack on-gap-5">
         <div class="on-between" style="padding:0.2rem 0.35rem 0.9rem;border-bottom:1px solid var(--on-border)">
           <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
             <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
