@@ -296,6 +296,16 @@ function bindApiView() {
     inp.click();
   });
   $("clear-btn")?.addEventListener("click", async () => { await api.createClear(); saveVoted(new Set()); localStorage.setItem(CLEARED_KEY, "1"); toast("Cleared all roadmap items"); syncStats(); });
+  $("api-try-btn")?.addEventListener("click", async () => {
+    const ep = $("api-try-select")?.value || "/api/health";
+    const out = $("api-try-output");
+    if (!out) return;
+    const res = await fetch(ep);
+    const txt = await res.text();
+    let formatted = txt;
+    try { formatted = JSON.stringify(JSON.parse(txt), null, 2); } catch {}
+    out.innerHTML = `<pre class="on-code on-text-xs" style="max-height:14rem;overflow:auto;margin:0"><code>${formatted.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]))}</code></pre>`;
+  });
 }
 
 const dt = $("density-toggle"), sb = $("app-sidebar");
@@ -313,7 +323,59 @@ document.addEventListener("click", (e) => {
   state = { ...state, quick: m === "urgent" || m === "voted" ? m : "", milestone: m === "q1" ? "Q1 2026" : "all", priority: "all", category: "all", status: "" };
   if (window.OniyaRouter?.currentPath() !== "/") window.OniyaRouter?.go("/"); else bindRoadmapView();
 });
+function openCommandPalette() {
+  let dlg = $("cmd-palette");
+  if (!dlg) {
+    dlg = document.createElement("dialog");
+    dlg.id = "cmd-palette";
+    dlg.className = "on-cmd";
+    dlg.innerHTML = `
+      <div class="on-cmd-head"><i class="on-icon on-icon-search" aria-hidden="true"></i><input id="cmd-input" class="on-cmd-input" placeholder="Jump to page, switch theme, or run action..." /></div>
+      <div id="cmd-list" class="on-cmd-list"></div>
+    `;
+    document.body.appendChild(dlg);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    const actions = [
+      { label: "Go to Roadmap", run: () => window.OniyaRouter?.go("/") },
+      { label: "Go to Changelog", run: () => window.OniyaRouter?.go("/changelog") },
+      { label: "Go to Insights", run: () => window.OniyaRouter?.go("/insights") },
+      { label: "Go to API & Data", run: () => window.OniyaRouter?.go("/api") },
+      { label: "New Roadmap Request", run: () => openNewModal() },
+      { label: "Switch to Kanban Board", run: () => { state.view = "board"; window.OniyaRouter?.go("/"); } },
+      { label: "Switch to Table List", run: () => { state.view = "list"; window.OniyaRouter?.go("/"); } },
+      { label: "Toggle Light / Dark Theme", run: () => document.querySelector("[data-on-theme-toggle]")?.click() },
+      { label: "Apply Preset: Minimal", run: () => window.Oniya?.setPreset("minimal") },
+      { label: "Apply Preset: Swiss", run: () => window.Oniya?.setPreset("swiss") },
+      { label: "Apply Preset: Obsidian", run: () => window.Oniya?.setPreset("obsidian") },
+      { label: "Apply Preset: Blueprint", run: () => window.Oniya?.setPreset("blueprint") },
+      { label: "Apply Preset: Platinum", run: () => window.Oniya?.setPreset("platinum") },
+    ];
+    const renderCmds = (q = "") => {
+      const list = $("cmd-list");
+      const filtered = actions.filter((a) => a.label.toLowerCase().includes(q.toLowerCase()));
+      list.innerHTML = filtered.map((a, i) => `<button class="on-cmd-item" type="button" data-cmd-idx="${actions.indexOf(a)}">${a.label}</button>`).join("") || '<div class="on-text-xs on-muted" style="padding:0.75rem">No matching commands</div>';
+    };
+    $("cmd-input").addEventListener("input", (e) => renderCmds(e.target.value));
+    $("cmd-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cmd-idx]");
+      if (!btn) return;
+      dlg.close();
+      actions[Number(btn.dataset.cmdIdx)]?.run();
+    });
+    dlg._render = renderCmds;
+  }
+  $("cmd-input").value = "";
+  dlg._render("");
+  dlg.showModal();
+  $("cmd-input").focus();
+}
+
 document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openCommandPalette();
+    return;
+  }
   if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "/") { e.preventDefault(); $("search-input")?.focus(); }
   else if (e.key.toLowerCase() === "n") { e.preventDefault(); openNewModal(); }

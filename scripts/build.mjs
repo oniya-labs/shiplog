@@ -121,7 +121,7 @@ const htmlDoc = `<!doctype html>
     .app-nav a[aria-current="page"] .on-badge { background: oklch(1 0 0 / 0.2); color: inherit; border-color: transparent; }
     .app-content { flex: 1; min-width: 0; }
     .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
-    .sb-mobile-only, .mobile-tabbar, .mobile-fab { display: none; }
+    .sb-mobile-only, .mobile-tabbar, .mobile-fab, #mobile-menu-btn { display: none; }
     .sb-drawer { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; }
     .sb-drawer > hr.on-sep { margin-top: auto; margin-bottom: 0; }
     #open-new-modal-btn { width: 100%; }
@@ -129,7 +129,7 @@ const htmlDoc = `<!doctype html>
       .app-shell { flex-direction: column; }
       .app-sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.65rem 1rem; gap: 0; }
       .app-sidebar > .on-between { border-bottom: 0; padding-bottom: 0; }
-      .sb-mobile-only, #mobile-menu-btn { display: inline-flex !important; }
+      .sb-mobile-only, #mobile-menu-btn { display: inline-flex; }
       .mobile-tabbar { display: flex; }
       .mobile-fab { display: inline-grid; }
       .sb-drawer {

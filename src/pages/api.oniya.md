@@ -25,7 +25,14 @@ Compiled purely from `.oniya.md` pages + `api.oniya.md` into `api.js`, `client.j
 :::
 :::
 
-:::card title="API Endpoints"
+:::card title="API Endpoints & Live Playground"
+:::row
+:::select id="api-try-select" name="endpoint" options="/api/health:GET /api/health,/api/stats:GET /api/stats,/api/insights:GET /api/insights,/api/items:GET /api/items,/api/changelog:GET /api/changelog,/api/feed:GET /api/feed,/api/export?format=csv:GET /api/export?format=csv"
+:::button id="api-try-btn" size="sm" variant="primary" label="Run Request"
+:::
+:::mount id="api-try-output" placeholder="Select an endpoint and click Run Request to inspect the live response."
+:::
+
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/api/health` | Service health & version |
