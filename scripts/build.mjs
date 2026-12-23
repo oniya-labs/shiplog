@@ -41,6 +41,8 @@ const routeEntries = [
   ["/changelog", "changelog.oniya.md"],
   ["/insights", "insights.oniya.md"],
   ["/api", "api.oniya.md"],
+  ["/issue", "issue.oniya.md"],
+  ["/release", "release.oniya.md"],
 ];
 
 const routesObj = {};
@@ -95,24 +97,27 @@ const htmlDoc = `<!doctype html>
     /* Enterprise Sidebar Shell */
     .app-shell { display: flex; min-height: 100vh; }
     .app-sidebar {
-      width: 15.5rem;
+      width: 16.5rem;
       flex-shrink: 0;
       border-right: 1px solid var(--on-border);
       background: var(--on-surface);
-      padding: 1.15rem 0.9rem;
+      padding: 1.1rem 0.9rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 1.25rem;
+      gap: 1rem;
       position: sticky;
       top: 0;
       height: 100vh;
+      overflow-y: auto;
     }
-    .app-nav { display: flex; flex-direction: column; gap: 0.25rem; }
-    .app-nav a { justify-content: flex-start; width: 100%; font-weight: 500; }
+    .sb-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-fg-muted); padding: 0 0.5rem; }
+    .app-nav { display: flex; flex-direction: column; gap: 0.2rem; }
+    .app-nav a, .app-nav button { justify-content: space-between; width: 100%; font-weight: 500; }
     .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
+    .app-nav a[aria-current="page"] .on-badge { background: oklch(1 0 0 / 0.2); color: inherit; border-color: transparent; }
     .app-content { flex: 1; min-width: 0; }
-    .app-main { max-width: 82rem; margin: 0 auto; padding: 1.75rem 2rem 4rem; }
+    .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
     @media (max-width: 900px) {
       .app-shell { flex-direction: column; }
       .app-sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.85rem 1rem; }
@@ -139,22 +144,44 @@ const htmlDoc = `<!doctype html>
   <div class="app-shell">
     <aside class="app-sidebar">
       <div class="on-stack on-gap-4">
-        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit;padding:0.25rem 0.35rem">
-          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
-          <div class="on-stack" style="gap:0">
-            <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
-            <span class="on-text-xs on-muted">Q1 2026 · v0.5.3</span>
-          </div>
-        </a>
+        <div class="on-between" style="padding:0.2rem 0.35rem">
+          <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
+            <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
+            <div class="on-stack" style="gap:0">
+              <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
+              <span class="on-text-xs on-muted">Enterprise Portal</span>
+            </div>
+          </a>
+          <span id="sb-api-dot" class="on-badge" data-variant="success" title="Local API Online">Live</span>
+        </div>
 
         <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button">+ New Request</button>
 
-        <nav class="app-nav" aria-label="Primary">
-          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/">Roadmap</a>
-          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog">Changelog</a>
-          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights">Insights</a>
-          <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api">API &amp; Data</a>
-        </nav>
+        <div class="on-stack on-gap-1">
+          <span class="sb-label">Workspace</span>
+          <nav class="app-nav" aria-label="Primary">
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span>Insights</span><span id="nav-count-votes" class="on-badge">0▲</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
+          </nav>
+        </div>
+
+        <div class="on-stack on-gap-1">
+          <span class="sb-label">Quick Views</span>
+          <nav class="app-nav" aria-label="Quick Views">
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span>All Requests</span></button>
+          </nav>
+        </div>
+
+        <div class="on-card on-stack on-gap-2" style="padding:0.75rem;background:var(--on-surface-muted)">
+          <div class="on-between on-text-xs"><strong>Q1 2026 Delivery</strong><span id="sb-cycle-pct" class="on-mono">0%</span></div>
+          <progress id="sb-cycle-bar" class="on-progress" value="0" max="100"></progress>
+          <span class="on-text-xs on-muted">Target: Mar 31, 2026</span>
+        </div>
       </div>
 
       <div class="on-stack on-gap-2" style="border-top:1px solid var(--on-border);padding-top:0.85rem">

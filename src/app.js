@@ -36,6 +36,7 @@ let currentFilter = "";
 let categoryFilter = "all";
 let priorityFilter = "all";
 let milestoneFilter = "all";
+let quickView = ""; // "" | "urgent" | "voted"
 let searchQuery = "";
 let sortBy = "votes";
 let activeItemId = null;
@@ -105,6 +106,22 @@ function updateStats(allItems) {
     if (bar) bar.value = pct;
     if (lbl) lbl.textContent = `${pct}% (${shipped}/${total} shipped)`;
   }
+
+  // Update sidebar live counters & Q1 cycle widget
+  const voted = getVoted();
+  const q1Items = allItems.filter((i) => (i.milestone || "Q1 2026") === "Q1 2026");
+  const q1Shipped = q1Items.filter((i) => i.status === "shipped").length;
+  const q1Pct = q1Items.length ? Math.round((q1Shipped / q1Items.length) * 100) : 0;
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+  setText("nav-count-roadmap", total);
+  setText("nav-count-changelog", 3 + shipped);
+  setText("nav-count-votes", `${totalVotes}▲`);
+  setText("nav-count-urgent", allItems.filter((i) => i.priority === "critical" || i.priority === "high").length);
+  setText("nav-count-q1", q1Items.length);
+  setText("nav-count-upvoted", allItems.filter((i) => voted.has(i.id)).length);
+  setText("sb-cycle-pct", `${q1Pct}%`);
+  const sbBar = document.getElementById("sb-cycle-bar");
+  if (sbBar) sbBar.value = q1Pct;
 }
 
 function relativeTime(iso) {
@@ -123,9 +140,9 @@ function renderCard(it, voted, compact = false) {
   const isVoted = voted.has(it.id);
   const nextStatus = NEXT_STATUS[status] || "planned";
   const commentsCount = Array.isArray(it.comments) ? it.comments.length : 0;
-  const key = it.key || `SHIP-${String(it.id || "000").slice(0, 4).toUpperCase()}`;
+  const key = it.key || `SHIP-${String(it.id || "0000").slice(-4).toUpperCase()}`;
   return `
-    <div class="kb-card on-stack on-gap-2" draggable="true" data-item-id="${escapeHtml(it.id)}" data-inspect="${escapeHtml(it.id)}">
+    <div class="kb-card on-stack on-gap-2" draggable="true" data-item-id="${escapeHtml(it.id)}" data-open-issue="${escapeHtml(it.id)}">
       <div class="on-between on-gap-2">
         <div class="on-row on-gap-1 on-wrap">
           <span class="kb-key">${escapeHtml(key)}</span>
@@ -141,9 +158,10 @@ function renderCard(it, voted, compact = false) {
           ${it.milestone ? `<span class="on-badge">${escapeHtml(it.milestone)}</span>` : ""}
           ${compact ? "" : `<span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span>`}
         </div>
-        <div class="on-row on-gap-2">
+        <div class="on-row on-gap-1">
           ${it.requester ? `<span class="on-text-xs on-muted">${escapeHtml(it.requester)}</span>` : ""}
           ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
+          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button" title="Quick Edit Modal">✎</button>
           <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→</button>
         </div>
       </div>
@@ -168,7 +186,10 @@ async function renderItems() {
   const allItems = await ensureBootstrapped();
   updateStats(allItems);
 
+  const voted = getVoted();
   let items = allItems.slice();
+  if (quickView === "urgent") items = items.filter((it) => it.priority === "critical" || it.priority === "high");
+  if (quickView === "voted") items = items.filter((it) => voted.has(it.id));
   if (categoryFilter !== "all") items = items.filter((it) => (it.category || "Feature") === categoryFilter);
   if (priorityFilter !== "all") items = items.filter((it) => (it.priority || "medium") === priorityFilter);
   if (milestoneFilter !== "all") items = items.filter((it) => (it.milestone || "Q1 2026") === milestoneFilter);
@@ -176,6 +197,8 @@ async function renderItems() {
     const q = searchQuery.toLowerCase();
     items = items.filter((it) =>
       String(it.title || "").toLowerCase().includes(q) ||
+      String(it.key || it.id || "").toLowerCase().includes(q) ||
+      String(it.requester || "").toLowerCase().includes(q) ||
       String(it.description || "").toLowerCase().includes(q) ||
       String(it.category || "").toLowerCase().includes(q) ||
       String(it.milestone || "").toLowerCase().includes(q)
@@ -190,8 +213,6 @@ async function renderItems() {
     }
     return (Number(b.votes) || 0) - (Number(a.votes) || 0);
   });
-
-  const voted = getVoted();
 
   if (viewMode === "board") {
     const cols = ["planned", "in-progress", "shipped"];
@@ -253,9 +274,9 @@ async function renderItems() {
             const status = it.status || "planned";
             const pri = it.priority || "medium";
             const isVoted = voted.has(it.id);
-            const key = it.key || `SHIP-${String(it.id || "000").slice(0, 4).toUpperCase()}`;
+            const key = it.key || `SHIP-${String(it.id || "0000").slice(-4).toUpperCase()}`;
             return `
-              <tr style="cursor:pointer" data-inspect="${escapeHtml(it.id)}">
+              <tr style="cursor:pointer" data-open-issue="${escapeHtml(it.id)}">
                 <td><span class="kb-key">${escapeHtml(key)}</span></td>
                 <td>
                   <strong>${escapeHtml(it.title)}</strong>
@@ -281,30 +302,39 @@ async function renderChangelog() {
 
   const [logs, items] = await Promise.all([
     api.getChangelog().catch(() => []),
-    api.getItems().catch(() => []),
+    ensureBootstrapped(),
   ]);
+  updateStats(items);
   const shippedItems = items
     .filter((i) => i.status === "shipped")
     .map((i) => ({
       version: i.milestone || "Shipped",
+      slug: encodeURIComponent(i.milestone || "Shipped"),
       title: i.title,
       notes: i.description || `${i.category || "Feature"} · ▲ ${i.votes || 0} votes`,
       date: (i.createdAt || "").slice(0, 10) || "Current cycle",
+      issueId: i.id,
     }));
 
-  const combined = [...shippedItems, ...logs];
+  const combined = [
+    ...logs.map((l) => ({ ...l, slug: encodeURIComponent(l.version) })),
+    ...shippedItems,
+  ];
   if (!combined.length) {
     changelogEl.innerHTML = '<p class="on-muted on-text-sm">No releases published yet.</p>';
     return;
   }
   changelogEl.innerHTML = combined.map((c) => `
-    <div class="on-stack on-gap-1" style="padding:0.7rem 0;border-bottom:1px solid var(--on-border)">
+    <div class="on-stack on-gap-1" style="padding:0.85rem 0;border-bottom:1px solid var(--on-border)">
       <div class="on-between on-wrap on-gap-2">
         <div class="on-row on-gap-2 on-wrap">
           <span class="on-badge" data-variant="success">${escapeHtml(c.version)}</span>
-          <strong>${escapeHtml(c.title)}</strong>
+          <a href="${c.issueId ? `#/issue/${escapeHtml(c.issueId)}` : `#/release/${c.slug}`}" data-on-link="${c.issueId ? `/issue/${escapeHtml(c.issueId)}` : `/release/${c.slug}`}" style="font-weight:600;color:inherit;text-decoration:none">${escapeHtml(c.title)}</a>
         </div>
-        <span class="on-text-xs on-muted">${escapeHtml(c.date)}</span>
+        <div class="on-row on-gap-2">
+          <span class="on-text-xs on-muted">${escapeHtml(c.date)}</span>
+          <a class="on-btn" data-size="sm" data-variant="ghost" href="${c.issueId ? `#/issue/${escapeHtml(c.issueId)}` : `#/release/${c.slug}`}" data-on-link="${c.issueId ? `/issue/${escapeHtml(c.issueId)}` : `/release/${c.slug}`}">View Details →</a>
+        </div>
       </div>
       ${c.notes ? `<p class="on-text-xs on-muted" style="margin:0">${escapeHtml(c.notes)}</p>` : ""}
     </div>
@@ -536,6 +566,8 @@ function bindRoadmapView() {
     }
     const ins = e.target.closest("[data-inspect]");
     if (ins) return openItemModal(ins.dataset.inspect);
+    const openPg = e.target.closest("[data-open-issue]");
+    if (openPg) return window.OniyaRouter?.go(`/issue/${openPg.dataset.openIssue}`);
   });
 
   let dragId = null;
@@ -652,12 +684,170 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Issue Detail Page (#/issue/<id>)
+async function bindIssueDetailView(id) {
+  const items = await ensureBootstrapped();
+  updateStats(items);
+  const item = items.find((i) => String(i.id) === String(id)) || (await api.getItemsById(id).catch(() => null));
+  if (!item) {
+    toast("Issue not found", "danger");
+    return window.OniyaRouter?.go("/");
+  }
+  const key = item.key || `SHIP-${String(item.id || "0000").slice(-4).toUpperCase()}`;
+  const cardTitle = document.querySelector("#issue-main-card .on-card-title");
+  if (cardTitle) cardTitle.textContent = `${key} — ${item.title}`;
+  document.getElementById("issue-key-badge").textContent = key;
+  document.getElementById("d-title").value = item.title || "";
+  document.getElementById("d-desc").value = item.description || "";
+  document.getElementById("d-requester").value = item.requester || "Internal";
+  document.getElementById("d-owner").value = item.owner || "Core Team";
+  document.getElementById("d-cat").value = item.category || "Feature";
+  document.getElementById("d-pri").value = item.priority || "medium";
+  document.getElementById("d-status").value = item.status || "planned";
+  document.getElementById("d-mile").value = item.milestone || "Q1 2026";
+  document.getElementById("d-meta").textContent = `Created ${relativeTime(item.createdAt)}`;
+
+  const voteBtn = document.getElementById("issue-upvote-btn");
+  const syncVoteBtn = (votes) => {
+    const voted = getVoted().has(item.id);
+    if (voteBtn) {
+      voteBtn.textContent = `▲ ${votes}`;
+      voteBtn.dataset.variant = voted ? "primary" : "";
+    }
+  };
+  syncVoteBtn(Number(item.votes) || 0);
+  voteBtn?.addEventListener("click", async () => {
+    const voted = getVoted();
+    const cur = Number(item.votes) || 0;
+    item.votes = voted.has(item.id) ? Math.max(0, cur - 1) : cur + 1;
+    if (voted.has(item.id)) voted.delete(item.id);
+    else voted.add(item.id);
+    saveVoted(voted);
+    await api.updateItemsById(item.id, { votes: item.votes });
+    syncVoteBtn(item.votes);
+  });
+
+  document.getElementById("issue-copy-link")?.addEventListener("click", () => {
+    navigator.clipboard?.writeText(location.href).catch(() => {});
+    toast("Permalink copied to clipboard");
+  });
+
+  document.getElementById("issue-detail-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await api.updateItemsById(item.id, {
+      title: document.getElementById("d-title").value.trim(),
+      description: document.getElementById("d-desc").value.trim(),
+      requester: document.getElementById("d-requester").value.trim(),
+      owner: document.getElementById("d-owner").value.trim(),
+      category: document.getElementById("d-cat").value,
+      priority: document.getElementById("d-pri").value,
+      status: document.getElementById("d-status").value,
+      milestone: document.getElementById("d-mile").value,
+    });
+    toast("Issue saved");
+    bindIssueDetailView(item.id);
+  });
+
+  document.getElementById("d-delete-btn")?.addEventListener("click", async () => {
+    await api.deleteItemsById(item.id);
+    toast("Issue deleted");
+    window.OniyaRouter?.go("/");
+  });
+
+  const renderIssueComments = (comments) => {
+    const el = document.getElementById("d-comments");
+    if (!el) return;
+    el.innerHTML = comments?.length
+      ? comments.map((c) => `
+          <div class="on-card" style="padding:0.65rem 0.85rem">
+            <p class="on-text-sm" style="margin:0">${escapeHtml(c.text)}</p>
+            <span class="on-text-xs on-muted">${escapeHtml((c.createdAt || "").replace("T", " ").slice(0, 16))}</span>
+          </div>
+        `).join("")
+      : '<p class="on-text-sm on-muted" style="margin:0">No updates posted yet.</p>';
+  };
+  renderIssueComments(item.comments || []);
+
+  document.getElementById("issue-comment-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("d-comment-input");
+    const text = inp.value.trim();
+    if (!text) return;
+    const comments = Array.isArray(item.comments) ? item.comments.slice() : [];
+    comments.push({ text, createdAt: new Date().toISOString() });
+    item.comments = comments;
+    await api.updateItemsById(item.id, { comments });
+    inp.value = "";
+    renderIssueComments(comments);
+    toast("Update posted");
+  });
+}
+
+// Release Detail Page (#/release/<version>)
+async function bindReleaseDetailView(rawVer) {
+  const version = decodeURIComponent(rawVer || "");
+  const [logs, items] = await Promise.all([
+    api.getChangelog().catch(() => []),
+    ensureBootstrapped(),
+  ]);
+  updateStats(items);
+  const rel = logs.find((l) => l.version === version) || logs[0];
+  const badge = document.getElementById("release-version-badge");
+  if (badge) badge.textContent = rel?.version || version;
+  const titleEl = document.querySelector("#release-summary-card .on-card-title");
+  if (titleEl && rel) titleEl.textContent = `${rel.version} — ${rel.title}`;
+  const bodyEl = document.getElementById("release-detail-body");
+  if (bodyEl && rel) {
+    bodyEl.innerHTML = `
+      <p class="on-text-sm" style="margin:0">${escapeHtml(rel.notes || "")}</p>
+      <div class="on-row on-gap-2 on-wrap">
+        <span class="on-badge">Released: ${escapeHtml(rel.date)}</span>
+        <span class="on-badge" data-variant="accent">Oniya v0.5.3</span>
+      </div>
+    `;
+  }
+  const shippedEl = document.getElementById("release-shipped-items");
+  if (shippedEl) {
+    const shipped = items.filter((i) => i.status === "shipped");
+    shippedEl.innerHTML = shipped.length
+      ? shipped.map((it) => `
+          <div class="on-between on-wrap on-gap-2" style="padding:0.6rem 0;border-bottom:1px solid var(--on-border)">
+            <div class="on-row on-gap-2 on-wrap">
+              <span class="kb-key">${escapeHtml(it.key || `SHIP-${String(it.id).slice(-4).toUpperCase()}`)}</span>
+              <a href="#/issue/${escapeHtml(it.id)}" data-on-link="/issue/${escapeHtml(it.id)}" style="font-weight:600;color:inherit;text-decoration:none">${escapeHtml(it.title)}</a>
+              <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
+            </div>
+            <span class="on-badge" data-variant="success">▲ ${Number(it.votes) || 0} votes</span>
+          </div>
+        `).join("")
+      : '<p class="on-muted on-text-sm">No shipped roadmap items linked yet.</p>';
+  }
+}
+
+// Sidebar quick-view buttons
+document.addEventListener("click", (e) => {
+  const qv = e.target.closest("[data-quick-view]");
+  if (!qv) return;
+  const mode = qv.dataset.quickView;
+  quickView = "";
+  milestoneFilter = "all";
+  priorityFilter = "all";
+  categoryFilter = "all";
+  currentFilter = "";
+  if (mode === "urgent") quickView = "urgent";
+  else if (mode === "q1") milestoneFilter = "Q1 2026";
+  else if (mode === "voted") quickView = "voted";
+  if (window.OniyaRouter?.currentPath() !== "/") window.OniyaRouter?.go("/");
+  else bindRoadmapView();
+});
+
 // Start OniyaRouter across compiled .oniya.md pages
 function startRouter() {
   const router = window.OniyaRouter;
   const view = document.getElementById("router-view");
   if (!router || !view) return setTimeout(startRouter, 20);
   for (const [path, page] of Object.entries(routes)) {
+    if (path === "/issue" || path === "/release") continue;
     router.register(path, () => {
       document.title = page.title;
       return page.html;
@@ -669,12 +859,22 @@ function startRouter() {
     else if (p === "/changelog") renderChangelog();
     else if (p === "/insights") renderInsights();
     else if (p === "/api") bindApiView();
+    else if (p.startsWith("/issue/")) bindIssueDetailView(p.slice("/issue/".length));
+    else if (p.startsWith("/release/")) bindReleaseDetailView(p.slice("/release/".length));
   });
   router.start({
     view,
     mode: "hash",
     transition: "fade",
-    notFound: () => {
+    notFound: (path) => {
+      if (path.startsWith("/issue/")) {
+        document.title = routes["/issue"].title;
+        return routes["/issue"].html;
+      }
+      if (path.startsWith("/release/")) {
+        document.title = routes["/release"].title;
+        return routes["/release"].html;
+      }
       document.title = routes["/"].title;
       return routes["/"].html;
     },
