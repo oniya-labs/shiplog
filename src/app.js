@@ -6,7 +6,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { 
 
 const origFetch = window.fetch.bind(window);
 let useServerApi = false;
-const serverProbe = location.protocol.startsWith("http")
+const isStaticHost = location.protocol === "file:" || location.hostname.endsWith(".github.io");
+const serverProbe = !isStaticHost && location.protocol.startsWith("http")
   ? Promise.all([
       origFetch("/api/health").then((r) => (r.ok ? r.json() : null)).catch(() => null),
       origFetch("/api/stats").then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -407,10 +408,12 @@ document.addEventListener("keydown", (e) => {
   const router = window.OniyaRouter, view = $("router-view");
   if (!router || !view) return setTimeout(startRouter, 20);
   for (const [p, pg] of Object.entries(routes)) if (p !== "/issue" && p !== "/release") router.register(p, () => { document.title = pg.title; return pg.html; });
+  if (routes["/issue"]) router.register("/issue/:id", () => { document.title = routes["/issue"].title; return routes["/issue"].html; });
+  if (routes["/release"]) router.register("/release/:id", () => { document.title = routes["/release"].title; return routes["/release"].html; });
   window.addEventListener("oniya:route", (e) => {
     const p = e.detail?.path || "/";
     if (p === "/") bindRoadmapView(); else if (p === "/changelog") renderChangelog(); else if (p === "/insights") renderInsights();
     else if (p === "/api") bindApiView(); else if (p.startsWith("/issue/")) bindIssueDetailView(p.slice(7)); else if (p.startsWith("/release/")) bindReleaseDetailView(p.slice(9));
   });
-  router.start({ view, mode: "hash", transition: "fade", notFound: (p) => { const k = p.startsWith("/issue/") ? "/issue" : p.startsWith("/release/") ? "/release" : "/"; document.title = routes[k].title; return routes[k].html; } });
+  router.start({ view, mode: "hash", transition: "fade", fetchFallback: false, notFound: (p) => { const k = p.startsWith("/issue/") ? "/issue" : p.startsWith("/release/") ? "/release" : "/"; document.title = routes[k].title; return routes[k].html; } });
 })();
