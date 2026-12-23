@@ -4,33 +4,30 @@ A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with
 
 ## Quick Start
 
-Requires **Node.js 18+** (and optionally the **Oniya CLI**).
+Runs directly with the **Oniya CLI** (pure Go — **no Node.js required** to serve or manage the database). Node.js 18+ is only optional if you want to run `npm run build` / `npm test`.
 
 ```bash
 git clone https://github.com/oniya-labs/shiplog.git
 cd shiplog
-npm install
 
-# Run with Oniya CLI:
-oniya db check && oniya dev --port 4173
-
-# Or run directly with npm:
-npm run dev
+# Check DB, inspect records & start pure-Go server + SQLite/Turso API:
+oniya db check && oniya db inspect && oniya dev --port 4173
 ```
 
 Open **`http://127.0.0.1:4173/`** — pre-populated out of the box with 8 sample roadmap items across `Planned`, `In Progress`, and `Shipped`.
 
-> `dist/` is also committed in the repository, so you can run `npm start` or `npm test` without building first.
+> `dist/` is committed in the repository, so `oniya dev --port 4173` works immediately without `npm install`.
 
 ## Commands
 
 ```bash
-oniya dev --port 4173  # Build & start with Oniya CLI (loads .env)
-oniya db check         # Inspect .env & verify Turso/SQLite DB config
-npm run build          # Compile index.oniya.md, pages/*.oniya.md, api.oniya.md -> dist/
-npm start              # Serve dist/ + /api/* on http://127.0.0.1:4173 (override with PORT=...)
-npm run dev            # Build + start local server
-npm test               # Run API + typed client CRUD, filtering & validation tests
+oniya dev --port 4173  # Pure-Go dev server + Markdown API + SQLite/Turso (loads .env)
+oniya db check         # Inspect .env & verify Turso/SQLite DB connectivity
+oniya db migrate       # Create store tables/indexes on Turso or local SQLite
+oniya db inspect       # Print record counts per collection
+oniya db seed          # Seed records from seed.json / db/seed.json
+npm run build          # Optional: recompile src/*.oniya.md -> dist/
+npm test               # Optional: run API + typed client CRUD & validation tests
 ```
 
 ## Features
@@ -52,15 +49,15 @@ npm test               # Run API + typed client CRUD, filtering & validation tes
 
 ShipLog runs in **Database Mode** by default via `@oniya-labs/ui/db`:
 
-- **Turso (libSQL Cloud, zero dependencies):** Copy `.env.example` to `.env` and set your credentials, then run `npm start`:
+- **Turso (libSQL Cloud, zero dependencies):** Copy `.env.example` to `.env` and set your credentials, then run `oniya dev --port 4173`:
 
 ```bash
 cp .env.example .env
 # Edit .env with TURSO_DATABASE_URL and TURSO_AUTH_TOKEN
-npm start
+oniya db check && oniya dev --port 4173
 ```
 
-- **Zero-config Local SQLite:** If `TURSO_DATABASE_URL` is not set, `npm start` automatically persists to a local `oniya.db` SQLite file (Node 22+ built-in).
+- **Zero-config Local SQLite:** If `TURSO_DATABASE_URL` is not set, `oniya dev` and `oniya db` automatically fall back to a local `oniya.db` SQLite file (pure Go, zero CGO/Node).
 - **Static Offline Fallback:** When deployed statically (e.g. GitHub Pages) with no API server, the browser automatically falls back to `CacheStorage`.
 
 Other supported `@oniya-labs/ui/db` drivers:
