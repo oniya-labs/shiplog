@@ -124,6 +124,50 @@ function updateStats(allItems) {
   if (sbBar) sbBar.value = q1Pct;
 }
 
+function avatarInitials(name) {
+  const parts = String(name || "IN").trim().split(/\s+/);
+  return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "IN";
+}
+
+function downloadBlob(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function exportCSV(onlyShipped = false) {
+  let items = await api.getItems().catch(() => []);
+  if (onlyShipped) items = items.filter((i) => i.status === "shipped");
+  const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    ["Key", "Title", "Status", "Priority", "Category", "Milestone", "Requester", "Votes", "CreatedAt", "Description"].join(","),
+    ...items.map((i) => [
+      escCsv(i.key || i.id),
+      escCsv(i.title),
+      escCsv(i.status || "planned"),
+      escCsv(i.priority || "medium"),
+      escCsv(i.category || "Feature"),
+      escCsv(i.milestone || "Q1 2026"),
+      escCsv(i.requester || "Internal"),
+      Number(i.votes) || 0,
+      escCsv(i.createdAt || ""),
+      escCsv(i.description || ""),
+    ].join(",")),
+  ];
+  downloadBlob(onlyShipped ? "shiplog-shipped.csv" : "shiplog-roadmap.csv", rows.join("\n"), "text/csv;charset=utf-8");
+  toast(`Exported ${items.length} rows to CSV`);
+}
+
+async function exportFeed() {
+  const feed = await api.getFeed().catch(() => null);
+  if (!feed) return toast("Could not generate JSON Feed", "danger");
+  downloadBlob("shiplog-feed.json", JSON.stringify(feed, null, 2), "application/feed+json;charset=utf-8");
+  toast(`Exported JSON Feed (${feed.items?.length || 0} entries)`);
+}
+
 function relativeTime(iso) {
   if (!iso) return "Just now";
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -159,7 +203,7 @@ function renderCard(it, voted, compact = false) {
           ${compact ? "" : `<span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span>`}
         </div>
         <div class="on-row on-gap-1">
-          ${it.requester ? `<span class="on-text-xs on-muted">${escapeHtml(it.requester)}</span>` : ""}
+          ${it.requester ? `<span class="on-avatar" data-size="sm" title="${escapeHtml(it.requester)}">${escapeHtml(avatarInitials(it.requester))}</span>` : ""}
           ${commentsCount ? `<span class="on-row on-gap-1 on-text-xs on-muted"><i class="on-icon on-icon-file-text" aria-hidden="true"></i>${commentsCount}</span>` : ""}
           <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button" title="Quick Edit Modal"><i class="on-icon on-icon-edit" aria-hidden="true"></i></button>
           <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}"><i class="on-icon on-icon-arrow-right" aria-hidden="true"></i></button>
@@ -339,6 +383,8 @@ async function renderChangelog() {
       ${c.notes ? `<p class="on-text-xs on-muted" style="margin:0">${escapeHtml(c.notes)}</p>` : ""}
     </div>
   `).join("");
+  document.getElementById("changelog-feed-btn")?.addEventListener("click", exportFeed);
+  document.getElementById("changelog-csv-btn")?.addEventListener("click", () => exportCSV(true));
 }
 
 async function checkHealth() {
@@ -626,6 +672,8 @@ function bindRoadmapView() {
 function bindApiView() {
   checkHealth();
   document.getElementById("seed-btn")?.addEventListener("click", seedRoadmap);
+  document.getElementById("export-csv-btn")?.addEventListener("click", () => exportCSV(false));
+  document.getElementById("export-feed-btn")?.addEventListener("click", exportFeed);
   document.getElementById("export-btn")?.addEventListener("click", async () => {
     const items = await api.getItems().catch(() => []);
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
@@ -665,6 +713,21 @@ function bindApiView() {
   });
 }
 
+// Compact density switch in sidebar
+const densityToggle = document.getElementById("density-toggle");
+if (densityToggle) {
+  densityToggle.checked = document.documentElement.getAttribute("data-on-density") === "compact";
+  densityToggle.addEventListener("change", () => {
+    if (densityToggle.checked) {
+      document.documentElement.setAttribute("data-on-density", "compact");
+      try { localStorage.setItem("on-density", "compact"); } catch {}
+    } else {
+      document.documentElement.removeAttribute("data-on-density");
+      try { localStorage.removeItem("on-density"); } catch {}
+    }
+  });
+}
+
 // Wire header modal trigger & keyboard shortcuts
 document.getElementById("open-new-modal-btn")?.addEventListener("click", openNewRequestModal);
 document.addEventListener("keydown", (e) => {
@@ -697,6 +760,23 @@ async function bindIssueDetailView(id) {
   const cardTitle = document.querySelector("#issue-main-card .on-card-title");
   if (cardTitle) cardTitle.textContent = `${key} — ${item.title}`;
   document.getElementById("issue-key-badge").textContent = key;
+
+  // Render Oniya Breadcrumb & Stepper above card
+  const mainCard = document.getElementById("issue-main-card");
+  if (mainCard && !document.getElementById("issue-stepper")) {
+    const stages = ["planned", "in-progress", "shipped"];
+    const curIdx = Math.max(0, stages.indexOf(item.status || "planned"));
+    mainCard.insertAdjacentHTML("beforebegin", `
+      <nav class="on-breadcrumb" aria-label="Breadcrumb">
+        <a href="#/" data-on-link="/">Roadmap</a>
+        <span>/</span>
+        <span aria-current="page">${escapeHtml(key)}</span>
+      </nav>
+      <div id="issue-stepper" class="on-stepper">
+        ${stages.map((s, idx) => `<div class="on-step" data-state="${idx < curIdx ? "done" : idx === curIdx ? "active" : ""}"><span class="on-step-num">${idx + 1}</span><span>${STATUS_LABEL[s]}</span></div>`).join("")}
+      </div>
+    `);
+  }
   document.getElementById("d-title").value = item.title || "";
   document.getElementById("d-desc").value = item.description || "";
   document.getElementById("d-requester").value = item.requester || "Internal";

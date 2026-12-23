@@ -39,3 +39,26 @@ return _json([
   }
 ], 200, { "cache-control": "public, max-age=30" });
 ```
+
+:::endpoint method="GET" path="/feed" cache="60" summary="JSON Feed 1.1 of shipped releases and roadmap items"
+```js
+await _loadStore("items");
+const shipped = (_stores["items"] || []).filter((i) => i.status === "shipped");
+const feedItems = [
+  { id: "v0.5.3", title: "v0.5.3 — Markdown API + Typed Client + PWA Auto-Wiring", content_text: "Compiles api.oniya.md into api.js, client.js, openapi.json, and offline Service Worker.", date_published: "2026-12-22T00:00:00Z" },
+  { id: "v0.5.2", title: "v0.5.2 — Oniya Bind, Agent Studio & Signature Presets", content_text: "Added 18 personality presets, zero-JS .on-collapse, and local WebGPU Agent Studio.", date_published: "2026-12-21T00:00:00Z" },
+  { id: "v0.5.1", title: "v0.5.1 — Markdown UI Directives & Mobile PWA Packager", content_text: "Added :::collapse, :::select, :::stat, and one-command PWA manifest generation.", date_published: "2026-12-19T00:00:00Z" },
+  ...shipped.map((i) => ({
+    id: i.id,
+    title: `${i.key || i.id}: ${i.title}`,
+    content_text: i.description || `${i.category || "Feature"} (${i.votes || 0} votes)`,
+    date_published: i.createdAt || new Date().toISOString(),
+  })),
+];
+return _json({
+  version: "https://jsonfeed.org/version/1.1",
+  title: "ShipLog Changelog & Releases",
+  home_page_url: "./",
+  items: feedItems,
+}, 200, { "cache-control": "public, max-age=60" });
+```

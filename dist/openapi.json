@@ -98,6 +98,16 @@
         },
         "summary": "Latest shipped changelog entries"
       }
+    },
+    "/api/feed": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "JSON Feed 1.1 of shipped releases and roadmap items"
+      }
     }
   }
 }

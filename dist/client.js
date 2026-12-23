@@ -32,6 +32,8 @@ export function createClient(baseUrl = "", defaultHeaders = {}) {
     deleteItemsById: (id, opts = {}) => request("DELETE", `/api/items/${encodeURIComponent(id)}`, undefined, opts),
     /** Latest shipped changelog entries (GET /api/changelog) */
     getChangelog: (opts = {}) => request("GET", `/api/changelog`, undefined, opts),
+    /** JSON Feed 1.1 of shipped releases and roadmap items (GET /api/feed) */
+    getFeed: (opts = {}) => request("GET", `/api/feed`, undefined, opts),
   };
 }
 

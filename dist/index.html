@@ -68,7 +68,7 @@
     .kb-dot[data-status="in-progress"] { background: oklch(0.72 0.16 70); }
     .kb-dot[data-status="shipped"] { background: oklch(0.62 0.16 150); }
   </style>
-  <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p==="default")document.documentElement.removeAttribute("data-on-preset");else if(p)document.documentElement.setAttribute("data-on-preset",p);}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset"),d=localStorage.getItem("on-density");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p==="default")document.documentElement.removeAttribute("data-on-preset");else if(p)document.documentElement.setAttribute("data-on-preset",p);if(d==="compact")document.documentElement.setAttribute("data-on-density","compact");}catch(e){}</script>
 </head>
 <body>
   <div class="app-shell">
@@ -140,8 +140,12 @@
           <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
         </div>
         <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
+        <label class="on-between on-text-xs" style="cursor:pointer;padding:0.15rem 0.25rem">
+          <span class="on-muted">Compact Density</span>
+          <input id="density-toggle" type="checkbox" role="switch" class="on-switch" />
+        </label>
         <div class="on-between on-text-xs on-muted" style="padding:0 0.25rem">
-          <span><code class="on-mono">/</code> Search · <code class="on-mono">N</code> New</span>
+          <span><kbd class="on-kbd">/</kbd> Search · <kbd class="on-kbd">N</kbd> New</span>
           <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
         </div>
       </div>
