@@ -15,6 +15,26 @@
         "summary": "Public health check"
       }
     },
+    "/api/stats": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Live KPI counts, vote totals, and Q1/overall cycle delivery progress"
+      }
+    },
+    "/api/insights": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Category, priority breakdown, and top-voted leaderboard"
+      }
+    },
     "/api/items": {
       "get": {
         "responses": {
@@ -22,7 +42,7 @@
             "description": "Success"
           }
         },
-        "summary": "List roadmap items (supports ?status=planned&limit=20)"
+        "summary": "List roadmap items (supports ?status=&category=&priority=&milestone=&q=&sort=votes|priority|newest)"
       },
       "post": {
         "responses": {
@@ -58,7 +78,7 @@
             "description": "Success"
           }
         },
-        "summary": "Upvote or update item status",
+        "summary": "Update item fields, status, priority, or milestone",
         "parameters": [
           {
             "name": "id",
@@ -89,6 +109,86 @@
         ]
       }
     },
+    "/api/items/{id}/vote": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "summary": "Toggle or increment upvote on a roadmap item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/items/{id}/comments": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "summary": "Append an activity update or comment to a roadmap item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/seed": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "summary": "Populate default 8 enterprise roadmap items"
+      }
+    },
+    "/api/clear": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "summary": "Clear all roadmap items"
+      }
+    },
+    "/api/import": {
+      "post": {
+        "responses": {
+          "201": {
+            "description": "Success"
+          }
+        },
+        "summary": "Bulk import roadmap items from JSON array"
+      }
+    },
+    "/api/export": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Export roadmap items as CSV (?format=csv&status=shipped) or JSON"
+      }
+    },
     "/api/changelog": {
       "get": {
         "responses": {
@@ -96,7 +196,27 @@
             "description": "Success"
           }
         },
-        "summary": "Latest shipped changelog entries"
+        "summary": "Latest shipped changelog entries merged with shipped items"
+      }
+    },
+    "/api/releases/{version}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "summary": "Get release details and linked shipped items",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/feed": {

@@ -20,18 +20,36 @@ export function createClient(baseUrl = "", defaultHeaders = {}) {
     request,
     /** Public health check (GET /api/health) */
     getHealth: (opts = {}) => request("GET", `/api/health`, undefined, opts),
-    /** List roadmap items (supports ?status=planned&limit=20) (GET /api/items) */
+    /** Live KPI counts, vote totals, and Q1/overall cycle delivery progress (GET /api/stats) */
+    getStats: (opts = {}) => request("GET", `/api/stats`, undefined, opts),
+    /** Category, priority breakdown, and top-voted leaderboard (GET /api/insights) */
+    getInsights: (opts = {}) => request("GET", `/api/insights`, undefined, opts),
+    /** List roadmap items (supports ?status=&category=&priority=&milestone=&q=&sort=votes|priority|newest) (GET /api/items) */
     getItems: (opts = {}) => request("GET", `/api/items`, undefined, opts),
     /** Submit a new feature request or bug (POST /api/items) */
     createItems: (body = {}, opts = {}) => request("POST", `/api/items`, body, opts),
     /** Get a single roadmap item (GET /api/items/:id) */
     getItemsById: (id, opts = {}) => request("GET", `/api/items/${encodeURIComponent(id)}`, undefined, opts),
-    /** Upvote or update item status (PATCH /api/items/:id) */
+    /** Update item fields, status, priority, or milestone (PATCH /api/items/:id) */
     updateItemsById: (id, body = {}, opts = {}) => request("PATCH", `/api/items/${encodeURIComponent(id)}`, body, opts),
     /** Delete an item (DELETE /api/items/:id) */
     deleteItemsById: (id, opts = {}) => request("DELETE", `/api/items/${encodeURIComponent(id)}`, undefined, opts),
-    /** Latest shipped changelog entries (GET /api/changelog) */
+    /** Toggle or increment upvote on a roadmap item (POST /api/items/:id/vote) */
+    createItemsVoteById: (id, body = {}, opts = {}) => request("POST", `/api/items/${encodeURIComponent(id)}/vote`, body, opts),
+    /** Append an activity update or comment to a roadmap item (POST /api/items/:id/comments) */
+    createItemsCommentsById: (id, body = {}, opts = {}) => request("POST", `/api/items/${encodeURIComponent(id)}/comments`, body, opts),
+    /** Populate default 8 enterprise roadmap items (POST /api/seed) */
+    createSeed: (body = {}, opts = {}) => request("POST", `/api/seed`, body, opts),
+    /** Clear all roadmap items (POST /api/clear) */
+    createClear: (body = {}, opts = {}) => request("POST", `/api/clear`, body, opts),
+    /** Bulk import roadmap items from JSON array (POST /api/import) */
+    createImport: (body = {}, opts = {}) => request("POST", `/api/import`, body, opts),
+    /** Export roadmap items as CSV (?format=csv&status=shipped) or JSON (GET /api/export) */
+    getExport: (opts = {}) => request("GET", `/api/export`, undefined, opts),
+    /** Latest shipped changelog entries merged with shipped items (GET /api/changelog) */
     getChangelog: (opts = {}) => request("GET", `/api/changelog`, undefined, opts),
+    /** Get release details and linked shipped items (GET /api/releases/:version) */
+    getReleasesByVersion: (version, opts = {}) => request("GET", `/api/releases/${encodeURIComponent(version)}`, undefined, opts),
     /** JSON Feed 1.1 of shipped releases and roadmap items (GET /api/feed) */
     getFeed: (opts = {}) => request("GET", `/api/feed`, undefined, opts),
   };
