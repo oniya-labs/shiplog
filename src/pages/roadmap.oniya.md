@@ -2,7 +2,7 @@
 title: Roadmap — ShipLog
 ---
 # Product Roadmap
-Vote on upcoming features, drag cards across stages, or click any request to inspect details and post updates.
+Prioritize customer requests, drag cards across delivery stages, and click any card to edit specifications or post updates.
 
 :::grid-4
 :::stat id="stat-total" label="Total Requests" value="0" badge="0 votes" variant="accent"
@@ -13,7 +13,7 @@ Vote on upcoming features, drag cards across stages, or click any request to ins
 
 :::progress id="delivery-progress" label="Cycle Delivery Progress" value="0" max="100"
 
-:::card title="Roadmap & Votes"
+:::card id="roadmap-card"
 :::between
 :::row
 :::button id="view-board" size="sm" variant="primary" label="Kanban"
@@ -27,6 +27,7 @@ Vote on upcoming features, drag cards across stages, or click any request to ins
 :::input id="search-input" name="q" placeholder="Search (/)..."
 :::select id="category-filter" name="catFilter" options="all:All Categories,Feature,Bug,DX,Performance,Security"
 :::select id="priority-filter" name="priFilter" options="all:All Priorities,critical:Critical,high:High,medium:Medium,low:Low"
+:::select id="milestone-filter" name="mileFilter" options="all:All Milestones,Q1 2026,Q2 2026,Backlog"
 :::select id="sort-select" name="sort" options="votes:Most Voted,priority:Priority,newest:Newest"
 :::
 :::

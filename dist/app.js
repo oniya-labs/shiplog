@@ -18,6 +18,7 @@ window.fetch = async (input, init) => {
 
 const api = createClient();
 const VOTED_KEY = "shiplog-voted-ids";
+const BOOT_KEY = "shiplog-bootstrapped";
 const NEXT_STATUS = { planned: "in-progress", "in-progress": "shipped", shipped: "planned" };
 const STATUS_VARIANT = { planned: "accent", "in-progress": "warning", shipped: "success" };
 const STATUS_LABEL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
@@ -29,9 +30,11 @@ let viewMode = "board"; // "board" | "list"
 let currentFilter = "";
 let categoryFilter = "all";
 let priorityFilter = "all";
+let milestoneFilter = "all";
 let searchQuery = "";
 let sortBy = "votes";
 let activeItemId = null;
+let pendingCreateStatus = "planned";
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -106,44 +109,49 @@ function renderCard(it, voted, compact = false) {
   const nextStatus = NEXT_STATUS[status] || "planned";
   const commentsCount = Array.isArray(it.comments) ? it.comments.length : 0;
   return `
-    <div class="on-card on-stack on-gap-2" draggable="true" data-item-id="${escapeHtml(it.id)}" style="padding:0.85rem 0.95rem;cursor:grab">
-      <div class="on-between on-wrap on-gap-2">
-        <button type="button" data-inspect="${escapeHtml(it.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;font:inherit;font-weight:600">
-          ${escapeHtml(it.title)}
-        </button>
-        <div class="on-row on-gap-1">
-          <button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button" title="${isVoted ? "Remove vote" : "Upvote"}">▲ ${Number(it.votes) || 0}</button>
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→</button>
-        </div>
-      </div>
-      ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(it.description)}</p>` : ""}
-      <div class="on-between on-wrap on-gap-1">
+    <div class="kb-card on-stack on-gap-2" draggable="true" data-item-id="${escapeHtml(it.id)}" data-inspect="${escapeHtml(it.id)}">
+      <div class="on-between on-gap-2">
         <div class="on-row on-gap-1 on-wrap">
-          <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
           <span class="on-badge" ${PRIORITY_VARIANT[pri] ? `data-variant="${PRIORITY_VARIANT[pri]}"` : ""}>${PRIORITY_LABEL[pri] || "Medium"}</span>
           ${it.milestone ? `<span class="on-badge">${escapeHtml(it.milestone)}</span>` : ""}
+        </div>
+        <button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button" title="${isVoted ? "Remove vote" : "Upvote"}">▲ ${Number(it.votes) || 0}</button>
+      </div>
+      <strong style="font-size:0.9375rem;line-height:1.35">${escapeHtml(it.title)}</strong>
+      ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(it.description)}</p>` : ""}
+      <div class="on-between on-wrap on-gap-1" style="padding-top:0.2rem">
+        <div class="on-row on-gap-1 on-wrap">
+          <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
           ${compact ? "" : `<span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span>`}
-        </div>
-        <div class="on-row on-gap-1">
           ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button">Details</button>
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-delete="${escapeHtml(it.id)}" type="button" aria-label="Delete">✕</button>
         </div>
+        <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→ ${STATUS_LABEL[nextStatus]}</button>
       </div>
     </div>
   `;
+}
+
+async function ensureBootstrapped() {
+  let items = await api.getItems().catch(() => []);
+  if (!items.length && !localStorage.getItem(BOOT_KEY)) {
+    localStorage.setItem(BOOT_KEY, "1");
+    await seedRoadmap(true);
+    items = await api.getItems().catch(() => []);
+  }
+  return items;
 }
 
 async function renderItems() {
   const listEl = document.getElementById("items-list");
   if (!listEl) return;
 
-  const allItems = await api.getItems().catch(() => []);
+  const allItems = await ensureBootstrapped();
   updateStats(allItems);
 
   let items = allItems.slice();
   if (categoryFilter !== "all") items = items.filter((it) => (it.category || "Feature") === categoryFilter);
   if (priorityFilter !== "all") items = items.filter((it) => (it.priority || "medium") === priorityFilter);
+  if (milestoneFilter !== "all") items = items.filter((it) => (it.milestone || "Q1 2026") === milestoneFilter);
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
     items = items.filter((it) =>
@@ -170,24 +178,23 @@ async function renderItems() {
     listEl.innerHTML = `<div class="on-grid on-grid-1 on-md-grid-3 on-gap-4">${cols.map((col) => {
       const colItems = items.filter((it) => (it.status || "planned") === col);
       return `
-        <div class="on-card on-stack on-gap-3" data-drop-status="${col}" style="background:var(--on-surface-muted);min-height:14rem;padding:0.9rem">
+        <div class="kb-col" data-drop-status="${col}">
           <div class="on-between">
-            <span class="on-badge" data-variant="${STATUS_VARIANT[col]}">${STATUS_LABEL[col]}</span>
-            <span class="on-badge">${colItems.length}</span>
+            <div class="on-row on-gap-2">
+              <span class="kb-dot" data-status="${col}"></span>
+              <strong class="on-text-sm">${STATUS_LABEL[col]}</strong>
+              <span class="on-badge">${colItems.length}</span>
+            </div>
+            <button class="on-btn" data-size="sm" data-variant="ghost" data-add-status="${col}" type="button" title="Add to ${STATUS_LABEL[col]}">+</button>
           </div>
           <div class="on-stack on-gap-2">
             ${colItems.length
               ? colItems.map((it) => renderCard(it, voted, true)).join("")
-              : `<div class="on-empty" style="padding:1.25rem 0.75rem"><p class="on-muted on-text-xs" style="margin:0">${allItems.length ? "Drop cards here" : "No items yet"}</p></div>`}
+              : `<div class="on-empty" style="padding:1.5rem 0.75rem"><p class="on-muted on-text-xs" style="margin:0">Drop cards here</p></div>`}
           </div>
         </div>
       `;
     }).join("")}</div>`;
-    if (!allItems.length) {
-      listEl.insertAdjacentHTML("beforeend", '<div class="on-row on-gap-2" style="margin-top:0.75rem"><button class="on-btn" data-variant="primary" data-size="sm" id="empty-seed-btn" type="button">Load Sample Enterprise Roadmap</button><button class="on-btn" data-size="sm" id="empty-new-btn" type="button">+ New Request</button></div>');
-      document.getElementById("empty-seed-btn")?.addEventListener("click", seedRoadmap);
-      document.getElementById("empty-new-btn")?.addEventListener("click", openNewRequestModal);
-    }
     return;
   }
 
@@ -277,10 +284,11 @@ function bindModals() {
       priority: String(fd.get("priority") || "medium"),
       milestone: String(fd.get("milestone") || "Q1 2026"),
       description: String(fd.get("description") || "").trim(),
-      status: "planned",
+      status: pendingCreateStatus || "planned",
       votes: 1,
       createdAt: new Date().toISOString(),
     });
+    pendingCreateStatus = "planned";
     const voted = getVoted();
     if (created?.id) voted.add(created.id);
     saveVoted(voted);
@@ -308,6 +316,14 @@ function bindModals() {
     await Promise.all([renderItems(), renderChangelog()]);
   });
 
+  document.getElementById("m-delete-btn")?.addEventListener("click", async () => {
+    if (!activeItemId) return;
+    await api.deleteItemsById(activeItemId);
+    toast("Request deleted");
+    itemDlg?.close();
+    await Promise.all([renderItems(), renderChangelog()]);
+  });
+
   document.getElementById("modal-comment-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeItemId) return;
@@ -324,7 +340,8 @@ function bindModals() {
   });
 }
 
-function openNewRequestModal() {
+function openNewRequestModal(initialStatus = "planned") {
+  pendingCreateStatus = typeof initialStatus === "string" ? initialStatus : "planned";
   bindModals();
   const dlg = document.getElementById("new-request-modal");
   dlg?.showModal();
@@ -362,15 +379,63 @@ async function openItemModal(id) {
   document.getElementById("item-modal")?.showModal();
 }
 
-async function seedRoadmap() {
+async function seedRoadmap(silent = false) {
   const now = Date.now();
   await api.createItems({ title: "SAML 2.0 & OIDC Enterprise SSO", category: "Security", priority: "critical", milestone: "Q1 2026", description: "Role-based access control, SCIM provisioning, and Okta/Azure AD integration.", status: "in-progress", votes: 42, createdAt: new Date(now - 5000).toISOString(), comments: [{ text: "Okta metadata parser completed in staging.", createdAt: new Date(now - 1000).toISOString() }] });
   await api.createItems({ title: "Offline-first Mobile PWA Sync", category: "Feature", priority: "high", milestone: "Q1 2026", description: "Background Service Worker sync with CacheStorage persistence and zero-backend routing.", status: "shipped", votes: 31, createdAt: new Date(now - 4000).toISOString() });
   await api.createItems({ title: "Typed client.js & OpenAPI 3.1 Generator", category: "DX", priority: "high", milestone: "Q1 2026", description: "Compile api.oniya.md directly into zero-dep ESM client & OpenAPI spec.", status: "in-progress", votes: 24, createdAt: new Date(now - 3000).toISOString() });
   await api.createItems({ title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog.", status: "planned", votes: 15, createdAt: new Date(now - 2000).toISOString() });
   await api.createItems({ title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes and votes.", status: "planned", votes: 9, createdAt: new Date(now - 1000).toISOString() });
-  toast("Seeded 5 enterprise roadmap items!");
-  await Promise.all([renderItems(), renderChangelog()]);
+  await api.createItems({ title: "Sub-50ms Edge Cache Hydration", category: "Performance", priority: "high", milestone: "Q1 2026", description: "Pre-warm CacheStorage indices on Service Worker install for instant cold starts.", status: "shipped", votes: 19, createdAt: new Date(now - 6000).toISOString() });
+  if (!silent) {
+    toast("Seeded 6 enterprise roadmap items!");
+    await Promise.all([renderItems(), renderChangelog()]);
+  }
+}
+
+async function renderInsights() {
+  const catEl = document.getElementById("insights-categories");
+  const priEl = document.getElementById("insights-priorities");
+  const topEl = document.getElementById("insights-top");
+  if (!catEl || !priEl || !topEl) return;
+
+  const items = await ensureBootstrapped();
+  const total = items.length || 1;
+
+  const renderBars = (counts) =>
+    Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, count]) => {
+        const pct = Math.round((count / total) * 100);
+        return `<div class="on-stack on-gap-1"><div class="on-between on-text-xs"><strong>${escapeHtml(label)}</strong><span class="on-mono">${count} (${pct}%)</span></div><progress class="on-progress" value="${pct}" max="100"></progress></div>`;
+      })
+      .join("");
+
+  const catCounts = {};
+  const priCounts = {};
+  for (const it of items) {
+    const c = it.category || "Feature";
+    const p = `${PRIORITY_LABEL[it.priority || "medium"]} Priority`;
+    catCounts[c] = (catCounts[c] || 0) + 1;
+    priCounts[p] = (priCounts[p] || 0) + 1;
+  }
+  catEl.innerHTML = items.length ? renderBars(catCounts) : '<p class="on-muted on-text-sm">No data yet.</p>';
+  priEl.innerHTML = items.length ? renderBars(priCounts) : '<p class="on-muted on-text-sm">No data yet.</p>';
+
+  const top = items.slice().sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0)).slice(0, 5);
+  topEl.innerHTML = top.length
+    ? top.map((it, idx) => `
+      <div class="on-between on-wrap on-gap-2" style="padding:0.55rem 0;border-bottom:1px solid var(--on-border)">
+        <div class="on-row on-gap-2 on-wrap">
+          <span class="on-badge">#${idx + 1}</span>
+          <strong>${escapeHtml(it.title)}</strong>
+          <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
+          <span class="on-badge" data-variant="${STATUS_VARIANT[it.status || "planned"]}">${STATUS_LABEL[it.status || "planned"]}</span>
+        </div>
+        <span class="on-badge" data-variant="accent">▲ ${Number(it.votes) || 0} votes</span>
+      </div>
+    `).join("")
+    : '<p class="on-muted on-text-sm">No requests yet.</p>';
 }
 
 function bindRoadmapView() {
@@ -378,8 +443,8 @@ function bindRoadmapView() {
   if (!listEl) return;
 
   listEl.addEventListener("click", async (e) => {
-    const ins = e.target.closest("[data-inspect]");
-    if (ins) return openItemModal(ins.dataset.inspect);
+    const addBtn = e.target.closest("[data-add-status]");
+    if (addBtn) return openNewRequestModal(addBtn.dataset.addStatus);
     const up = e.target.closest("[data-upvote]");
     if (up) {
       const id = up.dataset.upvote;
@@ -405,6 +470,8 @@ function bindRoadmapView() {
       toast("Request removed");
       return renderItems();
     }
+    const ins = e.target.closest("[data-inspect]");
+    if (ins) return openItemModal(ins.dataset.inspect);
   });
 
   let dragId = null;
@@ -451,6 +518,8 @@ function bindRoadmapView() {
   if (catSel) { catSel.value = categoryFilter; catSel.addEventListener("change", (e) => { categoryFilter = e.target.value; renderItems(); }); }
   const priSel = document.getElementById("priority-filter");
   if (priSel) { priSel.value = priorityFilter; priSel.addEventListener("change", (e) => { priorityFilter = e.target.value; renderItems(); }); }
+  const mileSel = document.getElementById("milestone-filter");
+  if (mileSel) { mileSel.value = milestoneFilter; mileSel.addEventListener("change", (e) => { milestoneFilter = e.target.value; renderItems(); }); }
   const sortSel = document.getElementById("sort-select");
   if (sortSel) { sortSel.value = sortBy; sortSel.addEventListener("change", (e) => { sortBy = e.target.value; renderItems(); }); }
 
@@ -534,6 +603,7 @@ function startRouter() {
     const p = e.detail?.path || "/";
     if (p === "/") bindRoadmapView();
     else if (p === "/changelog") renderChangelog();
+    else if (p === "/insights") renderInsights();
     else if (p === "/api") bindApiView();
   });
   router.start({

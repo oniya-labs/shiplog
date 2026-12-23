@@ -26,7 +26,10 @@
 :::textarea id="m-desc" name="description" label="Specification / Impact"
 :::between
 :::badge id="m-meta" label="ID"
+:::row
+:::button id="m-delete-btn" type="button" variant="danger" size="sm" label="Delete"
 :::button type="submit" variant="primary" size="sm" label="Save Changes"
+:::
 :::
 :::
 :::sep
