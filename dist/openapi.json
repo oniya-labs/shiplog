@@ -12,7 +12,7 @@
             "description": "Success"
           }
         },
-        "summary": "Public health check"
+        "summary": "Public health check & active storage mode"
       }
     },
     "/api/stats": {

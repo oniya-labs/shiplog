@@ -2,11 +2,18 @@
 title: ShipLog API
 base: /api
 persist: true
+db: auto
 rate: 120
 ---
 # ShipLog — Changelog, Roadmap & Feature Voting API
 
-:::endpoint method="GET" path="/health" cache="60" response='{"ok":true,"service":"shiplog","version":"0.5.4"}' summary="Public health check"
+:::endpoint method="GET" path="/health" cache="10" summary="Public health check & active storage mode"
+```js
+const env = typeof process !== "undefined" ? process.env : {};
+const serverDb = Boolean(env.ONIYA_DB || env.MONGODB_URI || env.TURSO_DATABASE_URL || env.DATABASE_URL || env.UPSTASH_REDIS_REST_URL);
+const db = typeof _getDB === "function" ? await _getDB() : null;
+return _json({ ok: true, service: "shiplog", version: "0.5.4", serverDb, driver: db?.driver || "cache" }, 200, { "cache-control": "no-cache" });
+```
 
 :::endpoint method="GET" path="/stats" summary="Live KPI counts, vote totals, and Q1/overall cycle delivery progress"
 ```js

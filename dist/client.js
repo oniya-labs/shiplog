@@ -18,7 +18,7 @@ export function createClient(baseUrl = "", defaultHeaders = {}) {
 
   return {
     request,
-    /** Public health check (GET /api/health) */
+    /** Public health check & active storage mode (GET /api/health) */
     getHealth: (opts = {}) => request("GET", `/api/health`, undefined, opts),
     /** Live KPI counts, vote totals, and Q1/overall cycle delivery progress (GET /api/stats) */
     getStats: (opts = {}) => request("GET", `/api/stats`, undefined, opts),

@@ -5,9 +5,15 @@ import routes from "./routes.js";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { type: "module" }).catch(() => {});
 
 const origFetch = window.fetch.bind(window);
+let useServerApi = false;
+const serverProbe = location.protocol.startsWith("http")
+  ? origFetch("/api/health").then((r) => (r.ok ? r.json() : null)).then((h) => { if (h?.serverDb) useServerApi = true; }).catch(() => {})
+  : Promise.resolve();
+
 window.fetch = async (input, init) => {
+  await serverProbe;
   const url = typeof input === "string" ? input : input.url;
-  if (url.startsWith("/api/") || url.startsWith(location.origin + "/api/")) {
+  if (!useServerApi && (url.startsWith("/api/") || url.startsWith(location.origin + "/api/"))) {
     return localApi.fetch(new Request(new URL(url, location.origin), init));
   }
   return origFetch(input, init);

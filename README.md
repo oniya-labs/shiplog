@@ -40,3 +40,21 @@ npm test        # Run API + typed client CRUD, filtering & validation tests
   - `api.oniya.md` (`#/api`) — Seed, Import/Export JSON, Export CSV, JSON Feed 1.1, Clear All, and endpoint table.
   - `modals.oniya.md` — `:::dialog` modals for **New Request** (`N`) and **Quick Edit**.
 - **Markdown API (`src/api.oniya.md`):** Compiles to universal `dist/api.js` (`fetch(request)`), typed `dist/client.js`, `dist/openapi.json`, and `GET /api/feed` (JSON Feed 1.1) with `CacheStorage` persistence and Service Worker (`dist/sw.js`).
+
+## Optional Database Mode (`@oniya-labs/ui/db`)
+
+By default, ShipLog runs 100% offline in the browser (`CacheStorage`). To switch to a shared server database with zero code changes, pass any supported env var to `npm start`:
+
+```bash
+# Local SQLite (Node 22+ built-in, zero deps)
+ONIYA_DB=sqlite npm start
+
+# Turso (libSQL HTTP, zero deps)
+TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm start
+
+# MongoDB Atlas (requires: npm install mongodb)
+MONGODB_URI="mongodb+srv://user:pass@cluster.mongodb.net/shiplog" npm start
+
+# PostgreSQL / Neon (requires: npm install pg)
+DATABASE_URL="postgres://..." npm start
+```
