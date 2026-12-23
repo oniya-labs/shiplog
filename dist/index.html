@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ShipLog — Changelog, Roadmap & Feature Voting</title>
+  <title>ShipLog — Enterprise Changelog, Roadmap & Feature Voting</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-themes.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-icons-line.css" />
   <style>
     .app-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--on-border); background: color-mix(in oklch, var(--on-bg) 90%, transparent); backdrop-filter: blur(12px); }
-    .app-inner { max-width: 72rem; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-    .app-main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .app-inner { max-width: 76rem; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .app-main { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
   </style>
-  <script>try{var t=localStorage.getItem("on-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p)document.documentElement.setAttribute("data-on-preset",p);}catch(e){}</script>
 </head>
 <body>
   <header class="app-header">
@@ -21,9 +21,17 @@
       <div class="on-row on-gap-2">
         <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.15rem" aria-hidden="true"></i>
         <strong>ShipLog</strong>
-        <span class="on-badge" data-variant="accent">Oniya v0.5.3</span>
+        <span class="on-badge" data-variant="accent">Enterprise · v0.5.3</span>
       </div>
       <div class="on-row on-gap-2 on-wrap">
+        <select class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value)">
+          <option value="minimal" selected>Minimal</option>
+          <option value="swiss">Swiss</option>
+          <option value="obsidian">Obsidian</option>
+          <option value="nordic">Nordic</option>
+          <option value="classic">Classic</option>
+          <option value="platinum">Platinum</option>
+        </select>
         <a class="on-btn" data-variant="ghost" data-size="sm" href="./openapi.json" target="_blank">OpenAPI 3.1</a>
         <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
       </div>
@@ -32,37 +40,43 @@
   <main class="app-main">
     <div class="on-stack on-gap-4">
       <h1 style="margin:0;letter-spacing:-0.03em">ShipLog</h1>
-<p class="on-text-sm" style="margin:0">Production-grade changelog, roadmap &amp; feature voting — authored <strong>100% in Oniya Markdown UI + Markdown API</strong>. Runs 100% offline in your browser or on Cloudflare Workers, Deno &amp; Node.</p>
+<p class="on-text-sm" style="margin:0">Enterprise product roadmap, release changelog &amp; feature voting — authored <strong>100% in Oniya Markdown UI + Markdown API</strong>. Local-first <code class="on-mono">CacheStorage</code> persistence with offline PWA sync.</p>
 <div class="on-grid on-grid-2 on-md-grid-4 on-gap-4">
-<div class="on-stat" id="stat-total"><span class="on-stat-label">Total Requests</span><span class="on-stat-value">0</span><span class="on-badge" data-variant="accent">Live</span></div>
+<div class="on-stat" id="stat-total"><span class="on-stat-label">Total Requests</span><span class="on-stat-value">0</span><span class="on-badge" data-variant="accent">0 votes</span></div>
 <div class="on-stat" id="stat-planned"><span class="on-stat-label">Planned</span><span class="on-stat-value">0</span></div>
 <div class="on-stat" id="stat-progress"><span class="on-stat-label">In Progress</span><span class="on-stat-value">0</span></div>
 <div class="on-stat" id="stat-shipped"><span class="on-stat-label">Shipped</span><span class="on-stat-value">0</span></div>
 </div>
+<div class="on-stack on-gap-1" id="delivery-progress"><div class="on-between on-text-xs"><span>Cycle Delivery Progress</span><span class="on-mono">0%</span></div><progress class="on-progress" value="0" max="100"></progress></div>
 <hr class="on-sep" />
 <div class="on-grid on-grid-1 on-md-grid-2 on-gap-4">
-<details class="on-collapse" open><summary>Submit Feature or Bug</summary><div class="on-collapse-body on-stack on-gap-3">
+<details class="on-collapse" id="submit-collapse" open><summary>New Roadmap Request</summary><div class="on-collapse-body on-stack on-gap-3">
 <form class="on-stack on-gap-3" action="/api/items" method="post">
-<div class="on-field"><label class="on-label" for="title">Title</label><input id="title" name="title" class="on-input" type="text" placeholder="e.g. Dark mode auto-sync" required /></div>
-<div class="on-field"><label class="on-label" for="category">Category</label><select id="category" name="category" class="on-select"><option value="Feature">Feature</option><option value="Bug">Bug</option><option value="DX">DX</option><option value="Performance">Performance</option></select></div>
-<div class="on-field"><label class="on-label" for="description">Details</label><textarea id="description" name="description" class="on-textarea" placeholder="Describe the problem, expected behavior, or impact..."></textarea></div>
+<div class="on-field"><label class="on-label" for="title">Title</label><input id="title" name="title" class="on-input" type="text" placeholder="e.g. SSO / SAML enterprise login" required /></div>
+<div class="on-grid on-grid-1 on-md-grid-3 on-gap-4">
+<div class="on-field"><label class="on-label" for="category">Category</label><select id="category" name="category" class="on-select"><option value="Feature">Feature</option><option value="Bug">Bug</option><option value="DX">DX</option><option value="Performance">Performance</option><option value="Security">Security</option></select></div>
+<div class="on-field"><label class="on-label" for="priority">Priority</label><select id="priority" name="priority" class="on-select"><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option><option value="low">Low</option></select></div>
+<div class="on-field"><label class="on-label" for="milestone">Milestone</label><select id="milestone" name="milestone" class="on-select"><option value="Q1 2026">Q1 2026</option><option value="Q2 2026">Q2 2026</option><option value="Backlog">Backlog</option></select></div>
+</div>
+<div class="on-field"><label class="on-label" for="description">Specification / Impact</label><textarea id="description" name="description" class="on-textarea" placeholder="Describe customer impact, acceptance criteria, or reproduction steps..."></textarea></div>
 <button class="on-btn" data-variant="primary" type="submit">Submit Request</button>
 </form>
 </div></details>
-<section class="on-card on-stack on-gap-2"><h2 class="on-card-title">Workspace &amp; API</h2><p class="on-card-desc">Manage local CacheStorage roadmap data or inspect the generated OpenAPI contract.</p>
+<section class="on-card on-stack on-gap-2"><h2 class="on-card-title">Workspace &amp; Controls</h2><p class="on-card-desc">Keyboard shortcuts: / search · N new request · B board · L list</p>
 <div class="on-row on-gap-2 on-wrap">
 <span class="on-badge" data-variant="accent" id="api-health-badge">API: Checking...</span>
 <span class="on-badge" data-variant="success">Offline PWA</span>
 <span class="on-badge">v0.5.3</span>
 </div>
 <div class="on-row on-gap-2 on-wrap">
-<button class="on-btn" data-size="sm" id="seed-btn" type="button">Seed Roadmap</button>
+<button class="on-btn" data-variant="primary" data-size="sm" id="seed-btn" type="button">Seed Roadmap</button>
 <button class="on-btn" data-variant="ghost" data-size="sm" id="export-btn" type="button">Export JSON</button>
+<button class="on-btn" data-variant="ghost" data-size="sm" id="import-btn" type="button">Import JSON</button>
 <button class="on-btn" data-variant="ghost" data-size="sm" id="clear-btn" type="button">Clear All</button>
 <a class="on-btn" data-variant="ghost" data-size="sm" href="./openapi.json">OpenAPI 3.1</a>
 </div>
 <div class="on-callout" data-variant="accent"><span class="on-callout-title">Zero-Backend Architecture</span>
-<p class="on-text-sm" style="margin:0">Compiled from <code class="on-mono">index.oniya.md</code> + <code class="on-mono">api.oniya.md</code> into <code class="on-mono">api.js</code>, <code class="on-mono">client.js</code>, <code class="on-mono">openapi.json</code>, and <code class="on-mono">sw.js</code> with zero build-time framework lock-in.</p>
+<p class="on-text-sm" style="margin:0">Compiled purely from <code class="on-mono">index.oniya.md</code> + <code class="on-mono">api.oniya.md</code> into <code class="on-mono">api.js</code>, <code class="on-mono">client.js</code>, <code class="on-mono">openapi.json</code>, and <code class="on-mono">sw.js</code>. Click any card title to inspect details, edit priority/milestone, or post status updates.</p>
 </div>
 </section>
 </div>
@@ -77,13 +91,15 @@
 <button class="on-btn" data-variant="ghost" data-size="sm" id="filter-shipped" type="button">Shipped</button>
 </div>
 <div class="on-row on-gap-2 on-wrap">
-<div class="on-field"><input id="search-input" name="q" class="on-input" type="text" placeholder="Search requests..." /></div>
-<div class="on-field"><select id="sort-select" name="sort" class="on-select"><option value="votes">Most Voted</option><option value="newest">Newest</option></select></div>
+<div class="on-field"><input id="search-input" name="q" class="on-input" type="text" placeholder="Search (/)..." /></div>
+<div class="on-field"><select id="category-filter" name="catFilter" class="on-select"><option value="all">All Categories</option><option value="Feature">Feature</option><option value="Bug">Bug</option><option value="DX">DX</option><option value="Performance">Performance</option><option value="Security">Security</option></select></div>
+<div class="on-field"><select id="priority-filter" name="priFilter" class="on-select"><option value="all">All Priorities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+<div class="on-field"><select id="sort-select" name="sort" class="on-select"><option value="votes">Most Voted</option><option value="priority">Priority</option><option value="newest">Newest</option></select></div>
 </div>
 </div>
 <div id="items-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading roadmap...</p></div>
 </section>
-<details class="on-collapse" open><summary>Recent Changelog</summary><div class="on-collapse-body on-stack on-gap-3">
+<details class="on-collapse" open><summary>Release Changelog</summary><div class="on-collapse-body on-stack on-gap-3">
 <div id="changelog-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading changelog...</p></div>
 </div></details>
 <details class="on-collapse"><summary>API Endpoints &amp; OpenAPI</summary><div class="on-collapse-body on-stack on-gap-3">
@@ -91,7 +107,7 @@
 <tr><td><code class="on-mono">GET</code></td><td><code class="on-mono">/api/health</code></td><td>Service health &amp; version</td></tr>
 <tr><td><code class="on-mono">GET</code></td><td><code class="on-mono">/api/items</code></td><td>List roadmap items (<code class="on-mono">?status=planned&amp;limit=20</code>)</td></tr>
 <tr><td><code class="on-mono">POST</code></td><td><code class="on-mono">/api/items</code></td><td>Create a feature request or bug</td></tr>
-<tr><td><code class="on-mono">PATCH</code></td><td><code class="on-mono">/api/items/:id</code></td><td>Upvote or update status</td></tr>
+<tr><td><code class="on-mono">PATCH</code></td><td><code class="on-mono">/api/items/:id</code></td><td>Update votes, priority, status, milestone, or comments</td></tr>
 <tr><td><code class="on-mono">DELETE</code></td><td><code class="on-mono">/api/items/:id</code></td><td>Remove an item</td></tr>
 <tr><td><code class="on-mono">GET</code></td><td><code class="on-mono">/api/changelog</code></td><td>Latest shipped releases</td></tr>
 </tbody></table></div>

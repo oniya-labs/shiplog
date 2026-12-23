@@ -39,10 +39,10 @@ const htmlDoc = `<!doctype html>
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-icons-line.css" />
   <style>
     .app-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--on-border); background: color-mix(in oklch, var(--on-bg) 90%, transparent); backdrop-filter: blur(12px); }
-    .app-inner { max-width: 72rem; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-    .app-main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .app-inner { max-width: 76rem; margin: 0 auto; padding: 0.75rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .app-main { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
   </style>
-  <script>try{var t=localStorage.getItem("on-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p)document.documentElement.setAttribute("data-on-preset",p);}catch(e){}</script>
 </head>
 <body>
   <header class="app-header">
@@ -50,9 +50,17 @@ const htmlDoc = `<!doctype html>
       <div class="on-row on-gap-2">
         <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.15rem" aria-hidden="true"></i>
         <strong>ShipLog</strong>
-        <span class="on-badge" data-variant="accent">Oniya v0.5.3</span>
+        <span class="on-badge" data-variant="accent">Enterprise · v0.5.3</span>
       </div>
       <div class="on-row on-gap-2 on-wrap">
+        <select class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value)">
+          <option value="minimal" selected>Minimal</option>
+          <option value="swiss">Swiss</option>
+          <option value="obsidian">Obsidian</option>
+          <option value="nordic">Nordic</option>
+          <option value="classic">Classic</option>
+          <option value="platinum">Platinum</option>
+        </select>
         <a class="on-btn" data-variant="ghost" data-size="sm" href="./openapi.json" target="_blank">OpenAPI 3.1</a>
         <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
       </div>
