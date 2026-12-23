@@ -131,8 +131,27 @@ export default {
       if (params) {
         if (!_rateOk("r6", 60)) return _json({ error: "Too Many Requests" }, 429);
         return _json([
-          { id: nanoid(6), version: "v0.5.3", title: "Markdown API + Typed Client + PWA Auto-Wiring", date: "2026-12-22" },
-          { id: nanoid(6), version: "v0.5.2", title: "Oniya Bind, Agent Studio & Polyglot Stacks", date: "2026-12-21" }
+          {
+            id: nanoid(6),
+            version: "v0.5.3",
+            title: "Markdown API + Typed Client + PWA Auto-Wiring",
+            notes: "Compiles api.oniya.md into api.js, client.js, openapi.json, and offline Service Worker.",
+            date: "2026-12-22"
+          },
+          {
+            id: nanoid(6),
+            version: "v0.5.2",
+            title: "Oniya Bind, Agent Studio & Signature Presets",
+            notes: "Added 18 personality presets, zero-JS .on-collapse, and local WebGPU Agent Studio.",
+            date: "2026-12-21"
+          },
+          {
+            id: nanoid(6),
+            version: "v0.5.1",
+            title: "Markdown UI Directives & Mobile PWA Packager",
+            notes: "Added :::collapse, :::select, :::stat, and one-command PWA manifest generation.",
+            date: "2026-12-19"
+          }
         ], 200, { "cache-control": "public, max-age=30" });
       }
     }
