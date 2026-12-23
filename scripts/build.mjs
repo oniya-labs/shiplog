@@ -123,6 +123,7 @@ const htmlDoc = `<!doctype html>
     .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
     .sb-mobile-only, .mobile-tabbar, .mobile-fab { display: none; }
     .sb-drawer { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; }
+    .sb-drawer > hr.on-sep { margin-top: auto; margin-bottom: 0; }
     #open-new-modal-btn { width: 100%; }
     @media (max-width: 900px) {
       .app-shell { flex-direction: column; }
