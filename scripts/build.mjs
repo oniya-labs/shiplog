@@ -178,7 +178,7 @@ const htmlDoc = `<!doctype html>
         </a>
         <div class="on-row on-gap-2">
           <span id="sb-api-dot" class="on-badge" data-variant="success" title="Local API Online">Live</span>
-          <button id="mobile-menu-btn" class="on-btn sb-mobile-only" data-size="sm" data-variant="ghost" type="button" aria-label="Toggle navigation"><i class="on-icon on-icon-menu" aria-hidden="true"></i></button>
+          <button id="mobile-menu-btn" class="on-btn sb-mobile-only" data-variant="ghost" style="width:2.25rem;height:2.25rem;padding:0" type="button" aria-label="Toggle navigation"><i class="on-icon on-icon-menu" style="--on-icon-size:1.25rem" aria-hidden="true"></i></button>
         </div>
       </div>
 
@@ -273,7 +273,7 @@ fs.copyFileSync(path.join(srcDir, "app.js"), path.join(distDir, "app.js"));
 
 const swJS = `import localApi from "./api.js";
 
-const CACHE = "shiplog-pwa-v5";
+const CACHE = "shiplog-pwa-v6";
 const CORE = ["./", "./index.html", "./app.js", "./routes.js", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {

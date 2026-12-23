@@ -1,6 +1,6 @@
 import localApi from "./api.js";
 
-const CACHE = "shiplog-pwa-v5";
+const CACHE = "shiplog-pwa-v6";
 const CORE = ["./", "./index.html", "./app.js", "./routes.js", "./manifest.webmanifest", "./api.js", "./client.js"];
 
 self.addEventListener("install", (event) => {
