@@ -22,6 +22,11 @@ const BOOT_KEY = "shiplog-bootstrapped";
 const NEXT_STATUS = { planned: "in-progress", "in-progress": "shipped", shipped: "planned" };
 const STATUS_VARIANT = { planned: "accent", "in-progress": "warning", shipped: "success" };
 const STATUS_LABEL = { planned: "Planned", "in-progress": "In Progress", shipped: "Shipped" };
+const STATUS_DESC = {
+  planned: "Scoped & prioritized",
+  "in-progress": "Active engineering",
+  shipped: "Released to production",
+};
 const PRIORITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
 const PRIORITY_VARIANT = { critical: "danger", high: "warning", medium: "accent", low: "" };
 const PRIORITY_LABEL = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
@@ -102,30 +107,45 @@ function updateStats(allItems) {
   }
 }
 
+function relativeTime(iso) {
+  if (!iso) return "Just now";
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
 function renderCard(it, voted, compact = false) {
   const status = it.status || "planned";
   const pri = it.priority || "medium";
   const isVoted = voted.has(it.id);
   const nextStatus = NEXT_STATUS[status] || "planned";
   const commentsCount = Array.isArray(it.comments) ? it.comments.length : 0;
+  const key = it.key || `SHIP-${String(it.id || "000").slice(0, 4).toUpperCase()}`;
   return `
     <div class="kb-card on-stack on-gap-2" draggable="true" data-item-id="${escapeHtml(it.id)}" data-inspect="${escapeHtml(it.id)}">
       <div class="on-between on-gap-2">
         <div class="on-row on-gap-1 on-wrap">
+          <span class="kb-key">${escapeHtml(key)}</span>
           <span class="on-badge" ${PRIORITY_VARIANT[pri] ? `data-variant="${PRIORITY_VARIANT[pri]}"` : ""}>${PRIORITY_LABEL[pri] || "Medium"}</span>
-          ${it.milestone ? `<span class="on-badge">${escapeHtml(it.milestone)}</span>` : ""}
         </div>
         <button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button" title="${isVoted ? "Remove vote" : "Upvote"}">▲ ${Number(it.votes) || 0}</button>
       </div>
       <strong style="font-size:0.9375rem;line-height:1.35">${escapeHtml(it.title)}</strong>
-      ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(it.description)}</p>` : ""}
-      <div class="on-between on-wrap on-gap-1" style="padding-top:0.2rem">
+      ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45">${escapeHtml(it.description)}</p>` : ""}
+      <div class="on-between on-wrap on-gap-1" style="padding-top:0.25rem;border-top:1px solid var(--on-border)">
         <div class="on-row on-gap-1 on-wrap">
           <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
+          ${it.milestone ? `<span class="on-badge">${escapeHtml(it.milestone)}</span>` : ""}
           ${compact ? "" : `<span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span>`}
-          ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
         </div>
-        <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→ ${STATUS_LABEL[nextStatus]}</button>
+        <div class="on-row on-gap-2">
+          ${it.requester ? `<span class="on-text-xs on-muted">${escapeHtml(it.requester)}</span>` : ""}
+          ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
+          <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→</button>
+        </div>
       </div>
     </div>
   `;
@@ -180,10 +200,13 @@ async function renderItems() {
       return `
         <div class="kb-col" data-drop-status="${col}">
           <div class="on-between">
-            <div class="on-row on-gap-2">
-              <span class="kb-dot" data-status="${col}"></span>
-              <strong class="on-text-sm">${STATUS_LABEL[col]}</strong>
-              <span class="on-badge">${colItems.length}</span>
+            <div class="on-stack" style="gap:0.1rem">
+              <div class="on-row on-gap-2">
+                <span class="kb-dot" data-status="${col}"></span>
+                <strong class="on-text-sm">${STATUS_LABEL[col]}</strong>
+                <span class="on-badge">${colItems.length}</span>
+              </div>
+              <span class="on-text-xs on-muted">${STATUS_DESC[col]}</span>
             </div>
             <button class="on-btn" data-size="sm" data-variant="ghost" data-add-status="${col}" type="button" title="Add to ${STATUS_LABEL[col]}">+</button>
           </div>
@@ -211,7 +234,45 @@ async function renderItems() {
     return;
   }
 
-  listEl.innerHTML = items.map((it) => renderCard(it, voted, false)).join("");
+  listEl.innerHTML = `
+    <div class="on-table-wrap">
+      <table class="on-table">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Request</th>
+            <th scope="col">Requester</th>
+            <th scope="col">Stage</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Milestone</th>
+            <th scope="col">Votes</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map((it) => {
+            const status = it.status || "planned";
+            const pri = it.priority || "medium";
+            const isVoted = voted.has(it.id);
+            const key = it.key || `SHIP-${String(it.id || "000").slice(0, 4).toUpperCase()}`;
+            return `
+              <tr style="cursor:pointer" data-inspect="${escapeHtml(it.id)}">
+                <td><span class="kb-key">${escapeHtml(key)}</span></td>
+                <td>
+                  <strong>${escapeHtml(it.title)}</strong>
+                  ${it.description ? `<div class="on-text-xs on-muted">${escapeHtml(it.description)}</div>` : ""}
+                </td>
+                <td class="on-text-xs on-muted">${escapeHtml(it.requester || "Internal")}</td>
+                <td><span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span></td>
+                <td><span class="on-badge" ${PRIORITY_VARIANT[pri] ? `data-variant="${PRIORITY_VARIANT[pri]}"` : ""}>${PRIORITY_LABEL[pri] || "Medium"}</span></td>
+                <td class="on-text-xs">${escapeHtml(it.milestone || "Q1 2026")}</td>
+                <td><button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button">▲ ${Number(it.votes) || 0}</button></td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 async function renderChangelog() {
@@ -280,6 +341,7 @@ function bindModals() {
     if (!title) return;
     const created = await api.createItems({
       title,
+      requester: String(fd.get("requester") || "Internal").trim(),
       category: String(fd.get("category") || "Feature"),
       priority: String(fd.get("priority") || "medium"),
       milestone: String(fd.get("milestone") || "Q1 2026"),
@@ -305,6 +367,7 @@ function bindModals() {
     if (!activeItemId) return;
     await api.updateItemsById(activeItemId, {
       title: document.getElementById("m-title").value.trim(),
+      requester: document.getElementById("m-requester").value.trim(),
       category: document.getElementById("m-cat").value,
       priority: document.getElementById("m-pri").value,
       status: document.getElementById("m-status").value,
@@ -369,24 +432,25 @@ async function openItemModal(id) {
   if (!item) return;
   activeItemId = id;
   document.getElementById("m-title").value = item.title || "";
+  document.getElementById("m-requester").value = item.requester || "Internal";
   document.getElementById("m-cat").value = item.category || "Feature";
   document.getElementById("m-pri").value = item.priority || "medium";
   document.getElementById("m-status").value = item.status || "planned";
   document.getElementById("m-mile").value = item.milestone || "Q1 2026";
   document.getElementById("m-desc").value = item.description || "";
-  document.getElementById("m-meta").textContent = `ID: ${item.id} · ▲ ${item.votes || 0} votes`;
+  document.getElementById("m-meta").textContent = `${item.key || item.id} · ${relativeTime(item.createdAt)} · ▲ ${item.votes || 0} votes`;
   renderModalComments(item.comments || []);
   document.getElementById("item-modal")?.showModal();
 }
 
 async function seedRoadmap(silent = false) {
   const now = Date.now();
-  await api.createItems({ title: "SAML 2.0 & OIDC Enterprise SSO", category: "Security", priority: "critical", milestone: "Q1 2026", description: "Role-based access control, SCIM provisioning, and Okta/Azure AD integration.", status: "in-progress", votes: 42, createdAt: new Date(now - 5000).toISOString(), comments: [{ text: "Okta metadata parser completed in staging.", createdAt: new Date(now - 1000).toISOString() }] });
-  await api.createItems({ title: "Offline-first Mobile PWA Sync", category: "Feature", priority: "high", milestone: "Q1 2026", description: "Background Service Worker sync with CacheStorage persistence and zero-backend routing.", status: "shipped", votes: 31, createdAt: new Date(now - 4000).toISOString() });
-  await api.createItems({ title: "Typed client.js & OpenAPI 3.1 Generator", category: "DX", priority: "high", milestone: "Q1 2026", description: "Compile api.oniya.md directly into zero-dep ESM client & OpenAPI spec.", status: "in-progress", votes: 24, createdAt: new Date(now - 3000).toISOString() });
-  await api.createItems({ title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog.", status: "planned", votes: 15, createdAt: new Date(now - 2000).toISOString() });
-  await api.createItems({ title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes and votes.", status: "planned", votes: 9, createdAt: new Date(now - 1000).toISOString() });
-  await api.createItems({ title: "Sub-50ms Edge Cache Hydration", category: "Performance", priority: "high", milestone: "Q1 2026", description: "Pre-warm CacheStorage indices on Service Worker install for instant cold starts.", status: "shipped", votes: 19, createdAt: new Date(now - 6000).toISOString() });
+  await api.createItems({ key: "SHIP-101", requester: "Acme Corp", title: "SAML 2.0 & OIDC Enterprise SSO", category: "Security", priority: "critical", milestone: "Q1 2026", description: "Role-based access control, SCIM directory sync, and Okta/Azure AD integration.", status: "in-progress", votes: 42, createdAt: new Date(now - 86400000 * 3).toISOString(), comments: [{ text: "Okta metadata parser completed in staging.", createdAt: new Date(now - 3600000 * 4).toISOString() }] });
+  await api.createItems({ key: "SHIP-102", requester: "Mobile Team", title: "Offline-first Mobile PWA Sync", category: "Feature", priority: "high", milestone: "Q1 2026", description: "Background Service Worker sync with CacheStorage persistence and zero-backend routing.", status: "shipped", votes: 31, createdAt: new Date(now - 86400000 * 5).toISOString() });
+  await api.createItems({ key: "SHIP-103", requester: "DX Guild", title: "Typed client.js & OpenAPI 3.1 Generator", category: "DX", priority: "high", milestone: "Q1 2026", description: "Compile api.oniya.md directly into zero-dep ESM client & OpenAPI 3.1 spec.", status: "in-progress", votes: 24, createdAt: new Date(now - 86400000 * 2).toISOString() });
+  await api.createItems({ key: "SHIP-104", requester: "Northstar AI", title: "GitHub Webhook Release Importer", category: "Feature", priority: "medium", milestone: "Q2 2026", description: "Automatically publish tagged GitHub releases to /api/changelog with diff summaries.", status: "planned", votes: 15, createdAt: new Date(now - 86400000 * 4).toISOString() });
+  await api.createItems({ key: "SHIP-105", requester: "FinSec Ops", title: "Audit Log Retention & CSV Export", category: "Security", priority: "medium", milestone: "Q2 2026", description: "Immutable 90-day audit trail for workspace status changes, approvals, and votes.", status: "planned", votes: 9, createdAt: new Date(now - 86400000 * 1).toISOString() });
+  await api.createItems({ key: "SHIP-106", requester: "Core Infra", title: "Sub-50ms Edge Cache Hydration", category: "Performance", priority: "high", milestone: "Q1 2026", description: "Pre-warm CacheStorage indices on Service Worker install for instant cold starts.", status: "shipped", votes: 19, createdAt: new Date(now - 86400000 * 6).toISOString() });
   if (!silent) {
     toast("Seeded 6 enterprise roadmap items!");
     await Promise.all([renderItems(), renderChangelog()]);

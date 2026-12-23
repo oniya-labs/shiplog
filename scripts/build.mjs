@@ -74,21 +74,37 @@ const htmlDoc = `<!doctype html>
   <title>${indexMeta.title || "ShipLog"}</title>
   <link rel="icon" href="data:," />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-themes.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-icons-line.css" />
   <style>
+    :root {
+      --on-font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --on-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+    body {
+      font-family: var(--on-font-sans);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .on-card-title { letter-spacing: -0.025em; }
+    .on-mono, code { font-family: var(--on-font-mono); }
     .app-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--on-border); background: color-mix(in oklch, var(--on-bg) 90%, transparent); backdrop-filter: blur(12px); }
-    .app-inner { max-width: 80rem; margin: 0 auto; padding: 0.7rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-    .app-main { max-width: 80rem; margin: 0 auto; padding: 1.5rem 1.25rem 3.5rem; }
+    .app-inner { max-width: 82rem; margin: 0 auto; padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .app-main { max-width: 82rem; margin: 0 auto; padding: 1.75rem 1.5rem 4rem; }
     .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
     #roadmap-card .on-between { align-items: center; gap: 0.75rem; }
-    #roadmap-card .on-field { margin: 0; min-width: 8.5rem; }
+    #roadmap-card .on-field { margin: 0; min-width: 8.25rem; }
+    #roadmap-card #search-input { min-width: 14rem; }
     #roadmap-card .on-input, #roadmap-card .on-select { height: 2rem; font-size: 0.8125rem; padding-top: 0; padding-bottom: 0; }
-    .kb-col { background: var(--on-surface-muted); border: 1px solid var(--on-border); border-radius: var(--on-radius-lg); padding: 0.85rem; min-height: 18rem; display: flex; flex-direction: column; gap: 0.65rem; transition: outline-color 120ms ease; }
-    .kb-card { background: var(--on-surface); border: 1px solid var(--on-border); border-radius: var(--on-radius-md); padding: 0.85rem 0.9rem; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease; }
+    .kb-col { background: var(--on-surface-muted); border: 1px solid var(--on-border); border-radius: var(--on-radius-lg); padding: 0.9rem; min-height: 20rem; display: flex; flex-direction: column; gap: 0.7rem; transition: outline-color 120ms ease; }
+    .kb-card { background: var(--on-surface); border: 1px solid var(--on-border); border-radius: var(--on-radius-md); padding: 0.9rem 1rem; cursor: pointer; transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease; }
     .kb-card:hover { transform: translateY(-1px); box-shadow: var(--on-shadow-sm); border-color: var(--on-accent); }
-    .kb-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; display: inline-block; }
+    .kb-key { font-family: var(--on-font-mono); font-size: 0.72rem; color: var(--on-fg-muted); letter-spacing: 0.01em; }
+    .kb-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; display: inline-block; flex-shrink: 0; }
     .kb-dot[data-status="planned"] { background: var(--on-accent); }
     .kb-dot[data-status="in-progress"] { background: oklch(0.72 0.16 70); }
     .kb-dot[data-status="shipped"] { background: oklch(0.62 0.16 150); }
