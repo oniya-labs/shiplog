@@ -56,6 +56,7 @@ const htmlDoc = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${indexMeta.title || "ShipLog"}</title>
+  <link rel="icon" href="data:," />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-themes.css" />

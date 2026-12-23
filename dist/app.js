@@ -585,21 +585,29 @@ document.addEventListener("keydown", (e) => {
 // Start OniyaRouter across compiled .oniya.md pages
 function startRouter() {
   const router = window.OniyaRouter;
-  if (!router) return setTimeout(startRouter, 20);
+  const view = document.getElementById("router-view");
+  if (!router || !view) return setTimeout(startRouter, 20);
   for (const [path, page] of Object.entries(routes)) {
-    router.route(path, () => {
+    router.register(path, () => {
       document.title = page.title;
       return page.html;
     });
   }
-  router.notFound(() => routes["/"].html);
   window.addEventListener("oniya:route", (e) => {
     const p = e.detail?.path || "/";
     if (p === "/") bindRoadmapView();
     else if (p === "/changelog") renderChangelog();
     else if (p === "/api") bindApiView();
   });
-  router.start({ view: "#router-view", mode: "hash", transition: "fade" });
+  router.start({
+    view,
+    mode: "hash",
+    transition: "fade",
+    notFound: () => {
+      document.title = routes["/"].title;
+      return routes["/"].html;
+    },
+  });
 }
 
 startRouter();
