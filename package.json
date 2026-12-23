@@ -11,7 +11,7 @@
     "test": "node --test test/api.test.mjs"
   },
   "dependencies": {
-    "@oniya-labs/ui": "^0.6.2"
+    "@oniya-labs/ui": "^0.6.3"
   },
   "engines": {
     "node": ">=18"
