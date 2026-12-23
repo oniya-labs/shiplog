@@ -10,6 +10,9 @@ title: Issue Details — ShipLog
 :::
 :::
 
+:::mount id="issue-breadcrumb"
+:::mount id="issue-stepper"
+
 :::grid-2
 :::card id="issue-main-card" title="Loading issue..."
 :::form id="issue-detail-form" action="/api/items" method="POST"

@@ -761,21 +761,26 @@ async function bindIssueDetailView(id) {
   if (cardTitle) cardTitle.textContent = `${key} — ${item.title}`;
   document.getElementById("issue-key-badge").textContent = key;
 
-  // Render Oniya Breadcrumb & Stepper above card
-  const mainCard = document.getElementById("issue-main-card");
-  if (mainCard && !document.getElementById("issue-stepper")) {
-    const stages = ["planned", "in-progress", "shipped"];
-    const curIdx = Math.max(0, stages.indexOf(item.status || "planned"));
-    mainCard.insertAdjacentHTML("beforebegin", `
+  // Render Oniya Breadcrumb & Stepper (.on-steps / .on-step-dot / data-status)
+  const stages = ["planned", "in-progress", "shipped"];
+  const curIdx = Math.max(0, stages.indexOf(item.status || "planned"));
+  const bcEl = document.getElementById("issue-breadcrumb");
+  if (bcEl) {
+    bcEl.innerHTML = `
       <nav class="on-breadcrumb" aria-label="Breadcrumb">
-        <a href="#/" data-on-link="/">Roadmap</a>
+        <a href="#/" data-on-link="/" style="color:inherit;text-decoration:none">Roadmap</a>
         <span>/</span>
         <span aria-current="page">${escapeHtml(key)}</span>
       </nav>
-      <div id="issue-stepper" class="on-stepper">
-        ${stages.map((s, idx) => `<div class="on-step" data-state="${idx < curIdx ? "done" : idx === curIdx ? "active" : ""}"><span class="on-step-num">${idx + 1}</span><span>${STATUS_LABEL[s]}</span></div>`).join("")}
-      </div>
-    `);
+    `;
+  }
+  const stEl = document.getElementById("issue-stepper");
+  if (stEl) {
+    stEl.innerHTML = `
+      <ol class="on-steps">
+        ${stages.map((s, idx) => `<li class="on-step" data-status="${idx < curIdx ? "done" : idx === curIdx ? "active" : ""}"><span class="on-step-dot">${idx + 1}</span><span>${STATUS_LABEL[s]}</span></li>`).join("")}
+      </ol>
+    `;
   }
   document.getElementById("d-title").value = item.title || "";
   document.getElementById("d-desc").value = item.description || "";
