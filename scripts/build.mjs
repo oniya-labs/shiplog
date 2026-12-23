@@ -1,7 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderAPI, renderClient, renderMarkdown, renderOpenAPI } from "../../core/packages/ui/index.mjs";
+
+let ui;
+try {
+  ui = await import("@oniya-labs/ui");
+} catch {
+  try {
+    ui = await import("../../core/packages/ui/index.mjs");
+  } catch {
+    console.error('Could not resolve "@oniya-labs/ui". Run "npm install" first.');
+    process.exit(1);
+  }
+}
+const { renderAPI, renderClient, renderMarkdown, renderOpenAPI } = ui;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
