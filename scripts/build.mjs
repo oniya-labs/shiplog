@@ -78,13 +78,14 @@ const htmlDoc = `<!doctype html>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-themes.css" />
   <link rel="stylesheet" href="https://oniya-labs.github.io/core/assets/oniya-icons-line.css" />
   <style>
     :root {
       --on-font-sans: "Inter", system-ui, -apple-system, sans-serif;
+      --on-font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
       --on-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
     }
     body {
@@ -92,7 +93,10 @@ const htmlDoc = `<!doctype html>
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
     }
-    h1, h2, h3, .on-card-title { letter-spacing: -0.025em; }
+    h1, h2, h3, .on-card-title, .on-stat-value {
+      font-family: var(--on-font-display);
+      letter-spacing: -0.025em;
+    }
     .on-mono, code { font-family: var(--on-font-mono); }
     /* Enterprise Sidebar Shell */
     .app-shell { display: flex; min-height: 100vh; }
