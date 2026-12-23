@@ -734,6 +734,18 @@ if (densityToggle) {
   });
 }
 
+// Mobile sidebar drawer toggle (auto-closes on navigation/quick-view)
+const sidebarEl = document.getElementById("app-sidebar");
+document.getElementById("mobile-menu-btn")?.addEventListener("click", () => {
+  if (!sidebarEl) return;
+  sidebarEl.dataset.open = sidebarEl.dataset.open === "true" ? "false" : "true";
+});
+sidebarEl?.addEventListener("click", (e) => {
+  if (e.target.closest("[data-on-link], [data-quick-view], #open-new-modal-btn")) {
+    sidebarEl.dataset.open = "false";
+  }
+});
+
 // Wire header modal trigger & keyboard shortcuts
 document.getElementById("open-new-modal-btn")?.addEventListener("click", openNewRequestModal);
 document.addEventListener("keydown", (e) => {

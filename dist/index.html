@@ -48,12 +48,20 @@
     .app-nav a[aria-current="page"] .on-badge { background: oklch(1 0 0 / 0.2); color: inherit; border-color: transparent; }
     .app-content { flex: 1; min-width: 0; }
     .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
+    .sb-mobile-only { display: none; }
+    .sb-drawer { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; flex: 1; }
     @media (max-width: 900px) {
       .app-shell { flex-direction: column; }
-      .app-sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.85rem 1rem; }
+      .app-sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.75rem 1rem; gap: 0.75rem; }
+      .sb-head { border-bottom: 0 !important; padding: 0 !important; }
+      .sb-mobile-only { display: inline-flex; }
+      .sb-drawer { display: none; padding-top: 0.75rem; border-top: 1px solid var(--on-border); gap: 1rem; }
+      .app-sidebar[data-open="true"] .sb-drawer { display: flex; }
       .app-nav { flex-direction: row; flex-wrap: wrap; }
-      .app-nav a { width: auto; }
-      .app-main { padding: 1.25rem 1rem 3rem; }
+      .app-nav a, .app-nav button { width: auto; flex: 1 1 calc(50% - 0.35rem); }
+      .app-main { padding: 1.15rem 1rem 3rem; }
+      #roadmap-card #search-input { min-width: 0; width: 100%; }
+      #roadmap-card .on-field { flex: 1 1 8rem; }
     }
     #roadmap-card .on-between { align-items: center; gap: 0.75rem; }
     #roadmap-card .on-field { margin: 0; min-width: 8.25rem; }
@@ -72,81 +80,86 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="app-sidebar">
-      <div class="on-stack on-gap-5">
-        <div class="on-between" style="padding:0.2rem 0.35rem 0.9rem;border-bottom:1px solid var(--on-border)">
-          <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
-            <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
-            <div class="on-stack" style="gap:0">
-              <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
-              <span class="on-text-xs on-muted">Enterprise Portal</span>
-            </div>
-          </a>
+    <aside id="app-sidebar" class="app-sidebar">
+      <div class="on-between sb-head" style="padding:0.2rem 0.35rem 0.9rem;border-bottom:1px solid var(--on-border)">
+        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
+          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
+          <div class="on-stack" style="gap:0">
+            <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
+            <span class="on-text-xs on-muted">Enterprise Portal</span>
+          </div>
+        </a>
+        <div class="on-row on-gap-2">
           <span id="sb-api-dot" class="on-badge" data-variant="success" title="Local API Online">Live</span>
-        </div>
-
-        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button"><i class="on-icon on-icon-plus" aria-hidden="true"></i> New Request</button>
-
-        <div class="on-stack on-gap-1">
-          <span class="sb-label">Workspace</span>
-          <nav class="app-nav" aria-label="Primary">
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span class="on-row on-gap-2"><i class="on-icon on-icon-layers" aria-hidden="true"></i>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span class="on-row on-gap-2"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span class="on-row on-gap-2"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i>Insights</span><span id="nav-count-votes" class="on-badge">0</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span class="on-row on-gap-2"><i class="on-icon on-icon-code" aria-hidden="true"></i>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
-          </nav>
-        </div>
-
-        <div class="on-stack on-gap-1">
-          <span class="sb-label">Quick Views</span>
-          <nav class="app-nav" aria-label="Quick Views">
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-zap" aria-hidden="true"></i>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-calendar" aria-hidden="true"></i>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-star" aria-hidden="true"></i>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-inbox" aria-hidden="true"></i>All Requests</span></button>
-          </nav>
-        </div>
-
-        <div class="on-card on-stack on-gap-2" style="padding:0.75rem;background:var(--on-surface-muted)">
-          <div class="on-between on-text-xs"><strong>Q1 2026 Delivery</strong><span id="sb-cycle-pct" class="on-mono">0%</span></div>
-          <progress id="sb-cycle-bar" class="on-progress" value="0" max="100"></progress>
-          <span class="on-text-xs on-muted">Target: Mar 31, 2026</span>
+          <button id="mobile-menu-btn" class="on-btn sb-mobile-only" data-size="sm" data-variant="ghost" type="button" aria-label="Toggle navigation"><i class="on-icon on-icon-menu" aria-hidden="true"></i></button>
         </div>
       </div>
 
-      <div class="on-stack on-gap-2" style="border-top:1px solid var(--on-border);padding-top:0.85rem">
-        <div class="on-row on-gap-2">
-          <select id="preset-select" class="on-select" aria-label="Preset" style="flex:1;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value);try{localStorage.setItem('on-preset',this.value);}catch(e){}">
-            <option value="default">Default</option>
-            <option value="minimal">Minimal</option>
-            <option value="swiss">Swiss</option>
-            <option value="obsidian">Obsidian</option>
-            <option value="nordic">Nordic</option>
-            <option value="classic">Classic</option>
-            <option value="platinum">Platinum</option>
-            <option value="espresso">Espresso</option>
-            <option value="matcha">Matcha</option>
-            <option value="ocean">Ocean</option>
-            <option value="brutal">Brutal</option>
-            <option value="blueprint">Blueprint</option>
-            <option value="newspaper">Newspaper</option>
-            <option value="glass">Glass</option>
-            <option value="pastel">Pastel</option>
-            <option value="arcade">Arcade</option>
-            <option value="comic">Comic</option>
-            <option value="cyberpunk">Cyberpunk</option>
-            <option value="terminal">Terminal</option>
-          </select>
-          <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
+      <div class="sb-drawer">
+        <div class="on-stack on-gap-5">
+          <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button"><i class="on-icon on-icon-plus" aria-hidden="true"></i> New Request</button>
+
+          <div class="on-stack on-gap-1">
+            <span class="sb-label">Workspace</span>
+            <nav class="app-nav" aria-label="Primary">
+              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span class="on-row on-gap-2"><i class="on-icon on-icon-layers" aria-hidden="true"></i>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
+              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span class="on-row on-gap-2"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
+              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span class="on-row on-gap-2"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i>Insights</span><span id="nav-count-votes" class="on-badge">0</span></a>
+              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span class="on-row on-gap-2"><i class="on-icon on-icon-code" aria-hidden="true"></i>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
+            </nav>
+          </div>
+
+          <div class="on-stack on-gap-1">
+            <span class="sb-label">Quick Views</span>
+            <nav class="app-nav" aria-label="Quick Views">
+              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-zap" aria-hidden="true"></i>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
+              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-calendar" aria-hidden="true"></i>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
+              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-star" aria-hidden="true"></i>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
+              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-inbox" aria-hidden="true"></i>All Requests</span></button>
+            </nav>
+          </div>
+
+          <div class="on-card on-stack on-gap-2" style="padding:0.75rem;background:var(--on-surface-muted)">
+            <div class="on-between on-text-xs"><strong>Q1 2026 Delivery</strong><span id="sb-cycle-pct" class="on-mono">0%</span></div>
+            <progress id="sb-cycle-bar" class="on-progress" value="0" max="100"></progress>
+            <span class="on-text-xs on-muted">Target: Mar 31, 2026</span>
+          </div>
         </div>
-        <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
-        <label class="on-between on-text-xs" style="cursor:pointer;padding:0.15rem 0.25rem">
-          <span class="on-muted">Compact Density</span>
-          <input id="density-toggle" type="checkbox" role="switch" class="on-switch" />
-        </label>
-        <div class="on-between on-text-xs on-muted" style="padding:0 0.25rem">
-          <span><kbd class="on-kbd">/</kbd> Search · <kbd class="on-kbd">N</kbd> New</span>
-          <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
+
+        <div class="on-stack on-gap-2" style="border-top:1px solid var(--on-border);padding-top:0.85rem">
+          <div class="on-row on-gap-2">
+            <select id="preset-select" class="on-select" aria-label="Preset" style="flex:1;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value);try{localStorage.setItem('on-preset',this.value);}catch(e){}">
+              <option value="default">Default</option>
+              <option value="minimal">Minimal</option>
+              <option value="swiss">Swiss</option>
+              <option value="obsidian">Obsidian</option>
+              <option value="nordic">Nordic</option>
+              <option value="classic">Classic</option>
+              <option value="platinum">Platinum</option>
+              <option value="espresso">Espresso</option>
+              <option value="matcha">Matcha</option>
+              <option value="ocean">Ocean</option>
+              <option value="brutal">Brutal</option>
+              <option value="blueprint">Blueprint</option>
+              <option value="newspaper">Newspaper</option>
+              <option value="glass">Glass</option>
+              <option value="pastel">Pastel</option>
+              <option value="arcade">Arcade</option>
+              <option value="comic">Comic</option>
+              <option value="cyberpunk">Cyberpunk</option>
+              <option value="terminal">Terminal</option>
+            </select>
+            <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
+          </div>
+          <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
+          <label class="on-between on-text-xs" style="cursor:pointer;padding:0.15rem 0.25rem">
+            <span class="on-muted">Compact Density</span>
+            <input id="density-toggle" type="checkbox" role="switch" class="on-switch" />
+          </label>
+          <div class="on-between on-text-xs on-muted" style="padding:0 0.25rem">
+            <span><kbd class="on-kbd">/</kbd> Search · <kbd class="on-kbd">N</kbd> New</span>
+            <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
+          </div>
         </div>
       </div>
     </aside>
