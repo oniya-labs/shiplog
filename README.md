@@ -2,10 +2,19 @@
 
 A production-grade **Changelog, Roadmap & Feature Voting** app built **100% with Oniya Markdown UI + Markdown API** (`src/index.oniya.md`, `src/pages/*.oniya.md`, and `src/api.oniya.md`) with zero frontend framework dependencies.
 
-## Quick Start (Standalone)
+## Quick Start
 
-Requires **Node.js 18+**.
+Requires **Node.js 18+** (or the **Oniya CLI**).
 
+### Option 1: Oniya CLI (Recommended)
+```bash
+git clone https://github.com/oniya-labs/shiplog.git
+cd shiplog
+oniya db check   # Inspect .env & Turso/SQLite DB config
+oniya dev --port 4173
+```
+
+### Option 2: npm
 ```bash
 git clone https://github.com/oniya-labs/shiplog.git
 cd shiplog

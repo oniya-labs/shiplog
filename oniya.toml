@@ -6,6 +6,7 @@ oniya = "0.5.3"
 [build]
 src = "src"
 out = "dist"
+command = "node scripts/build.mjs"
 
 [pwa]
 name = "ShipLog"
