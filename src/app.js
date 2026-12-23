@@ -330,7 +330,7 @@ function openCommandPalette() {
     dlg.id = "cmd-palette";
     dlg.className = "on-cmd";
     dlg.innerHTML = `
-      <div class="on-cmd-head"><i class="on-icon on-icon-search" aria-hidden="true"></i><input id="cmd-input" class="on-cmd-input" placeholder="Jump to page, switch theme, or run action..." /></div>
+      <div class="on-cmd-head" style="display:flex;align-items:center;gap:0.65rem;padding:0 0.95rem;border-bottom:1px solid var(--on-border)"><i class="on-icon on-icon-search" style="color:var(--on-fg-muted);flex-shrink:0" aria-hidden="true"></i><input id="cmd-input" class="on-cmd-input" style="border-bottom:0;padding-left:0;flex:1" placeholder="Jump to page, switch theme, or run action..." /></div>
       <div id="cmd-list" class="on-cmd-list"></div>
     `;
     document.body.appendChild(dlg);
