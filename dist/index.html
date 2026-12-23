@@ -44,13 +44,13 @@
 </div>
 <hr class="on-sep" />
 <div class="on-grid on-grid-1 on-md-grid-2 on-gap-4">
-<section class="on-card on-stack on-gap-2"><h2 class="on-card-title">Submit Feature or Bug</h2>
+<details class="on-collapse" open><summary>Submit Feature or Bug</summary><div class="on-collapse-body on-stack on-gap-3">
 <form class="on-card on-stack on-gap-4" action="/api/items" method="post">
 <div class="on-field"><label class="on-label" for="title">Title</label><input id="title" name="title" class="on-input" type="text" placeholder="e.g. Dark mode auto-sync" required /></div>
 <div class="on-field"><label class="on-label" for="category">Category</label><input id="category" name="category" class="on-input" type="text" placeholder="Feature, Bug, or DX" required /></div>
 <button class="on-btn" data-variant="primary" type="submit">Submit Request</button>
 </form>
-</section>
+</div></details>
 <section class="on-card on-stack on-gap-2"><h2 class="on-card-title">Roadmap &amp; Changelog</h2>
 <p class="on-text-sm" style="margin:0">Use the controls below to filter roadmap items, seed sample data, or upvote requests offline.</p>
 <span class="on-badge" data-variant="success">Offline PWA Ready</span>
@@ -72,10 +72,12 @@
   <div id="items-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading roadmap...</p></div>
 </section>
 
-<section class="on-card on-stack on-gap-3" style="margin-top:1.5rem">
-  <h2 class="on-card-title" style="margin:0">Recent Changelog</h2>
-  <div id="changelog-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading changelog...</p></div>
-</section>
+<details class="on-collapse" style="margin-top:1.5rem" open>
+  <summary>Recent Changelog</summary>
+  <div class="on-collapse-body">
+    <div id="changelog-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading changelog...</p></div>
+  </div>
+</details>
 
   </main>
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>

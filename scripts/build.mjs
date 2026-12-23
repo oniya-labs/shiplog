@@ -37,10 +37,12 @@ const interactiveBoards = `
   <div id="items-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading roadmap...</p></div>
 </section>
 
-<section class="on-card on-stack on-gap-3" style="margin-top:1.5rem">
-  <h2 class="on-card-title" style="margin:0">Recent Changelog</h2>
-  <div id="changelog-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading changelog...</p></div>
-</section>
+<details class="on-collapse" style="margin-top:1.5rem" open>
+  <summary>Recent Changelog</summary>
+  <div class="on-collapse-body">
+    <div id="changelog-list" class="on-stack on-gap-2"><p class="on-muted on-text-sm">Loading changelog...</p></div>
+  </div>
+</details>
 `;
 
 const appScript = `

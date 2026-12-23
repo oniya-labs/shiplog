@@ -15,7 +15,7 @@ Changelog, roadmap & feature voting — built with Oniya Markdown UI + Markdown 
 :::sep
 
 :::grid-2
-:::card title="Submit Feature or Bug"
+:::collapse title="Submit Feature or Bug" open="true"
 :::form action="/api/items" method="POST"
 :::input name="title" label="Title" placeholder="e.g. Dark mode auto-sync" required="true"
 :::input name="category" label="Category" placeholder="Feature, Bug, or DX" required="true"
