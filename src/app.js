@@ -119,9 +119,13 @@ function updateStats(allItems) {
   setText("nav-count-urgent", allItems.filter((i) => i.priority === "critical" || i.priority === "high").length);
   setText("nav-count-q1", q1Items.length);
   setText("nav-count-upvoted", allItems.filter((i) => voted.has(i.id)).length);
-  setText("sb-cycle-pct", `${q1Pct}%`);
-  const sbBar = document.getElementById("sb-cycle-bar");
-  if (sbBar) sbBar.value = q1Pct;
+  const sbProg = document.getElementById("sb-cycle-progress");
+  if (sbProg) {
+    const bar = sbProg.querySelector("progress");
+    const lbl = sbProg.querySelector(".on-mono");
+    if (bar) bar.value = q1Pct;
+    if (lbl) lbl.textContent = `${q1Pct}%`;
+  }
 }
 
 function avatarInitials(name) {

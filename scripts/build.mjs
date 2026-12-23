@@ -60,7 +60,7 @@ fs.writeFileSync(
   `// Compiled from src/pages/*.oniya.md\nexport default ${JSON.stringify(routesObj, null, 2)};\n`
 );
 
-// 3. Compile shared Markdown modals + read root frontmatter for shell theme/preset
+// 3. Compile shared Markdown shell (index.oniya.md) + Markdown modals (modals.oniya.md)
 const modalsHtml = makeResponsive(
   renderMarkdown(fs.readFileSync(path.join(pagesDir, "modals.oniya.md"), "utf8")).html
 );
@@ -98,7 +98,6 @@ const htmlDoc = `<!doctype html>
       letter-spacing: -0.025em;
     }
     .on-mono, code { font-family: var(--on-font-mono); }
-    /* Enterprise Sidebar Shell */
     .app-shell { display: flex; min-height: 100vh; }
     .app-sidebar {
       width: 17rem;
@@ -108,14 +107,14 @@ const htmlDoc = `<!doctype html>
       padding: 1.35rem 1.1rem;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 1.5rem;
+      gap: 1.15rem;
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
     }
-    .sb-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-fg-muted); padding: 0 0.6rem; margin-bottom: 0.15rem; }
+    .app-sidebar h3 { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-fg-muted); padding: 0 0.6rem; margin: 0.35rem 0 0.15rem; }
+    .app-sidebar > .on-between { padding-bottom: 0.85rem; border-bottom: 1px solid var(--on-border); }
     .app-nav { display: flex; flex-direction: column; gap: 0.35rem; }
     .app-nav a, .app-nav button { justify-content: space-between; width: 100%; font-weight: 500; padding: 0.5rem 0.65rem; }
     .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
@@ -123,29 +122,28 @@ const htmlDoc = `<!doctype html>
     .app-content { flex: 1; min-width: 0; }
     .app-main { width: 100%; max-width: 100%; margin: 0; padding: 1.5rem 2rem 3.5rem; }
     .sb-mobile-only, .mobile-tabbar, .mobile-fab { display: none; }
-    .sb-drawer { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; flex: 1; }
+    .sb-drawer { display: flex; flex-direction: column; gap: 0.9rem; flex: 1; }
+    #open-new-modal-btn { width: 100%; }
     @media (max-width: 900px) {
       .app-shell { flex-direction: column; }
       .app-sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.65rem 1rem; gap: 0; }
-      .sb-head { border-bottom: 0 !important; padding: 0 !important; }
-      .sb-mobile-only { display: inline-flex; }
+      .app-sidebar > .on-between { border-bottom: 0; padding-bottom: 0; }
+      .sb-mobile-only, #mobile-menu-btn { display: inline-flex !important; }
       .mobile-tabbar { display: flex; }
       .mobile-fab { display: inline-grid; }
       .sb-drawer {
         display: none;
         position: fixed;
-        inset: 3.5rem 0 4rem 0;
+        inset: 3.35rem 0 4rem 0;
         z-index: 39;
         background: var(--on-surface);
         padding: 1rem 1.15rem 1.5rem;
         overflow-y: auto;
         border-top: 1px solid var(--on-border);
-        gap: 1.15rem;
+        gap: 0.9rem;
       }
       .app-sidebar[data-open="true"] .sb-drawer { display: flex; }
-      .sb-shortcuts, #open-new-modal-btn, .sb-workspace-group { display: none; }
-      .app-nav { flex-direction: column; gap: 0.3rem; }
-      .app-nav a, .app-nav button { width: 100%; }
+      #open-new-modal-btn { display: none; }
       .app-main { padding: 1.1rem 1rem calc(5.5rem + env(safe-area-inset-bottom)); }
       #roadmap-card #search-input { min-width: 0; width: 100%; }
       #roadmap-card .on-field { flex: 1 1 8rem; }
@@ -166,102 +164,9 @@ const htmlDoc = `<!doctype html>
   <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset"),d=localStorage.getItem("on-density");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p==="default")document.documentElement.removeAttribute("data-on-preset");else if(p)document.documentElement.setAttribute("data-on-preset",p);if(d==="compact")document.documentElement.setAttribute("data-on-density","compact");}catch(e){}</script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside id="app-sidebar" class="app-sidebar">
-      <div class="on-between sb-head" style="padding:0.2rem 0.35rem 0.9rem;border-bottom:1px solid var(--on-border)">
-        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
-          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
-          <div class="on-stack" style="gap:0">
-            <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
-            <span class="on-text-xs on-muted">Enterprise Portal</span>
-          </div>
-        </a>
-        <div class="on-row on-gap-2">
-          <span id="sb-api-dot" class="on-badge" data-variant="success" title="Local API Online">Live</span>
-          <button id="mobile-menu-btn" class="on-btn sb-mobile-only" data-variant="ghost" style="width:2.25rem;height:2.25rem;padding:0" type="button" aria-label="Toggle navigation"><i class="on-icon on-icon-menu" style="--on-icon-size:1.25rem" aria-hidden="true"></i></button>
-        </div>
-      </div>
-
-      <div class="sb-drawer">
-        <div class="on-stack on-gap-5">
-          <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button"><i class="on-icon on-icon-plus" aria-hidden="true"></i> New Request</button>
-
-          <div class="on-stack on-gap-1 sb-workspace-group">
-            <span class="sb-label">Workspace</span>
-            <nav class="app-nav" aria-label="Primary">
-              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span class="on-row on-gap-2"><i class="on-icon on-icon-layers" aria-hidden="true"></i>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
-              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span class="on-row on-gap-2"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
-              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span class="on-row on-gap-2"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i>Insights</span><span id="nav-count-votes" class="on-badge">0</span></a>
-              <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span class="on-row on-gap-2"><i class="on-icon on-icon-code" aria-hidden="true"></i>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
-            </nav>
-          </div>
-
-          <div class="on-stack on-gap-1">
-            <span class="sb-label">Quick Views</span>
-            <nav class="app-nav" aria-label="Quick Views">
-              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-zap" aria-hidden="true"></i>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
-              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-calendar" aria-hidden="true"></i>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
-              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-star" aria-hidden="true"></i>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
-              <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-inbox" aria-hidden="true"></i>All Requests</span></button>
-            </nav>
-          </div>
-
-          <div class="on-card on-stack on-gap-2" style="padding:0.75rem;background:var(--on-surface-muted)">
-            <div class="on-between on-text-xs"><strong>Q1 2026 Delivery</strong><span id="sb-cycle-pct" class="on-mono">0%</span></div>
-            <progress id="sb-cycle-bar" class="on-progress" value="0" max="100"></progress>
-            <span class="on-text-xs on-muted">Target: Mar 31, 2026</span>
-          </div>
-        </div>
-
-        <div class="on-stack on-gap-2" style="border-top:1px solid var(--on-border);padding-top:0.85rem">
-          <div class="on-row on-gap-2">
-            <select id="preset-select" class="on-select" aria-label="Preset" style="flex:1;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value);try{localStorage.setItem('on-preset',this.value);}catch(e){}">
-              <option value="default">Default</option>
-              <option value="minimal">Minimal</option>
-              <option value="swiss">Swiss</option>
-              <option value="obsidian">Obsidian</option>
-              <option value="nordic">Nordic</option>
-              <option value="classic">Classic</option>
-              <option value="platinum">Platinum</option>
-              <option value="espresso">Espresso</option>
-              <option value="matcha">Matcha</option>
-              <option value="ocean">Ocean</option>
-              <option value="brutal">Brutal</option>
-              <option value="blueprint">Blueprint</option>
-              <option value="newspaper">Newspaper</option>
-              <option value="glass">Glass</option>
-              <option value="pastel">Pastel</option>
-              <option value="arcade">Arcade</option>
-              <option value="comic">Comic</option>
-              <option value="cyberpunk">Cyberpunk</option>
-              <option value="terminal">Terminal</option>
-            </select>
-            <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
-          </div>
-          <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
-          <label class="on-between on-text-xs" style="cursor:pointer;padding:0.15rem 0.25rem">
-            <span class="on-muted">Compact Density</span>
-            <input id="density-toggle" type="checkbox" role="switch" class="on-switch" />
-          </label>
-          <div class="on-between on-text-xs on-muted sb-shortcuts" style="padding:0 0.25rem">
-            <span><kbd class="on-kbd">/</kbd> Search · <kbd class="on-kbd">N</kbd> New</span>
-            <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
-          </div>
-        </div>
-      </div>
-    </aside>
-    <div class="app-content">
-      <main id="router-view" class="app-main"></main>
-    </div>
-  </div>
-  <button id="mobile-fab-btn" class="on-fab mobile-fab" type="button" aria-label="New Request"><i class="on-icon on-icon-plus" aria-hidden="true"></i></button>
-  <nav class="on-tabbar mobile-tabbar" aria-label="Mobile Navigation">
-    <a class="on-tabbar-item" href="#/" data-on-link="/"><i class="on-icon on-icon-layers" aria-hidden="true"></i><span>Roadmap</span></a>
-    <a class="on-tabbar-item" href="#/changelog" data-on-link="/changelog"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i><span>Changelog</span></a>
-    <a class="on-tabbar-item" href="#/insights" data-on-link="/insights"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i><span>Insights</span></a>
-    <a class="on-tabbar-item" href="#/api" data-on-link="/api"><i class="on-icon on-icon-code" aria-hidden="true"></i><span>API</span></a>
-  </nav>
+  ${indexMeta.html}
   ${modalsHtml}
+  <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>
   <script src="https://oniya-labs.github.io/core/assets/oniya-router.js" defer></script>
   <script type="module" src="./app.js"></script>
