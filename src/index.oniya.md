@@ -1,6 +1,6 @@
 ---
 title: ShipLog — Changelog, Roadmap & Feature Voting
-preset: swiss
+preset: minimal
 theme: light
 ---
 # ShipLog
