@@ -46,7 +46,9 @@ Compiled from `index.oniya.md` + `api.oniya.md` into `api.js`, `client.js`, `ope
 :::card title="Roadmap & Votes"
 :::between
 :::row
-:::button id="filter-all" size="sm" variant="primary" label="All"
+:::button id="view-board" size="sm" variant="primary" label="Kanban"
+:::button id="view-list" size="sm" variant="ghost" label="List"
+:::button id="filter-all" size="sm" variant="ghost" label="All"
 :::button id="filter-planned" size="sm" variant="ghost" label="Planned"
 :::button id="filter-progress" size="sm" variant="ghost" label="In Progress"
 :::button id="filter-shipped" size="sm" variant="ghost" label="Shipped"
