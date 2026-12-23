@@ -258,38 +258,15 @@ async function checkHealth() {
   }
 }
 
-// Modal 1: New Request Modal (<dialog class="on-dialog">)
-function ensureNewRequestModal() {
-  let dlg = document.getElementById("new-request-modal");
-  if (dlg) return dlg;
-  dlg = document.createElement("dialog");
-  dlg.id = "new-request-modal";
-  dlg.className = "on-dialog";
-  dlg.style.maxWidth = "34rem";
-  dlg.style.width = "calc(100vw - 2rem)";
-  dlg.innerHTML = `
-    <form id="new-request-form" class="on-stack on-gap-3">
-      <div class="on-between">
-        <strong class="on-text-lg">New Roadmap Request</strong>
-        <button id="new-modal-close" class="on-btn" data-size="sm" data-variant="ghost" type="button">✕</button>
-      </div>
-      <div class="on-field"><label class="on-label" for="n-title">Title</label><input id="n-title" name="title" class="on-input" placeholder="e.g. SSO / SAML enterprise login" required /></div>
-      <div class="on-grid on-grid-3 on-gap-2">
-        <div class="on-field"><label class="on-label" for="n-cat">Category</label><select id="n-cat" name="category" class="on-select"><option>Feature</option><option>Bug</option><option>DX</option><option>Performance</option><option>Security</option></select></div>
-        <div class="on-field"><label class="on-label" for="n-pri">Priority</label><select id="n-pri" name="priority" class="on-select"><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option><option value="low">Low</option></select></div>
-        <div class="on-field"><label class="on-label" for="n-mile">Milestone</label><select id="n-mile" name="milestone" class="on-select"><option>Q1 2026</option><option>Q2 2026</option><option>Backlog</option></select></div>
-      </div>
-      <div class="on-field"><label class="on-label" for="n-desc">Specification / Impact</label><textarea id="n-desc" name="description" class="on-textarea" rows="3" placeholder="Describe customer impact or acceptance criteria..."></textarea></div>
-      <div class="on-between">
-        <span class="on-text-xs on-muted">Shortcut: press N anywhere</span>
-        <button class="on-btn" data-variant="primary" data-size="sm" type="submit">Submit Request</button>
-      </div>
-    </form>
-  `;
-  document.body.appendChild(dlg);
-  dlg.querySelector("#new-modal-close").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  dlg.querySelector("#new-request-form").addEventListener("submit", async (e) => {
+// Modals compiled from src/pages/modals.oniya.md
+let modalsBound = false;
+function bindModals() {
+  if (modalsBound) return;
+  modalsBound = true;
+
+  const newDlg = document.getElementById("new-request-modal");
+  newDlg?.addEventListener("click", (e) => { if (e.target === newDlg) newDlg.close(); });
+  document.getElementById("new-request-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const title = String(fd.get("title") || "").trim();
@@ -308,79 +285,33 @@ function ensureNewRequestModal() {
     if (created?.id) voted.add(created.id);
     saveVoted(voted);
     e.target.reset();
-    dlg.close();
+    newDlg?.close();
     toast("Request submitted!");
     await Promise.all([renderItems(), renderChangelog()]);
   });
-  return dlg;
-}
 
-function openNewRequestModal() {
-  const dlg = ensureNewRequestModal();
-  dlg.showModal();
-  dlg.querySelector("#n-title")?.focus();
-}
-
-// Modal 2: Request Detail & Activity Modal (<dialog class="on-dialog">)
-function ensureItemModal() {
-  let dlg = document.getElementById("item-modal");
-  if (dlg) return dlg;
-  dlg = document.createElement("dialog");
-  dlg.id = "item-modal";
-  dlg.className = "on-dialog";
-  dlg.style.maxWidth = "36rem";
-  dlg.style.width = "calc(100vw - 2rem)";
-  dlg.innerHTML = `
-    <form id="modal-edit-form" class="on-stack on-gap-3">
-      <div class="on-between">
-        <strong class="on-text-lg">Request Details</strong>
-        <button id="modal-close-btn" class="on-btn" data-size="sm" data-variant="ghost" type="button">✕</button>
-      </div>
-      <div class="on-field"><label class="on-label" for="m-title">Title</label><input id="m-title" class="on-input" required /></div>
-      <div class="on-grid on-grid-2 on-gap-2">
-        <div class="on-field"><label class="on-label" for="m-cat">Category</label><select id="m-cat" class="on-select"><option>Feature</option><option>Bug</option><option>DX</option><option>Performance</option><option>Security</option></select></div>
-        <div class="on-field"><label class="on-label" for="m-pri">Priority</label><select id="m-pri" class="on-select"><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
-        <div class="on-field"><label class="on-label" for="m-status">Status</label><select id="m-status" class="on-select"><option value="planned">Planned</option><option value="in-progress">In Progress</option><option value="shipped">Shipped</option></select></div>
-        <div class="on-field"><label class="on-label" for="m-mile">Milestone</label><select id="m-mile" class="on-select"><option>Q1 2026</option><option>Q2 2026</option><option>Backlog</option></select></div>
-      </div>
-      <div class="on-field"><label class="on-label" for="m-desc">Specification / Impact</label><textarea id="m-desc" class="on-textarea" rows="3"></textarea></div>
-      <div class="on-between">
-        <span id="m-meta" class="on-text-xs on-muted"></span>
-        <button class="on-btn" data-variant="primary" data-size="sm" type="submit">Save Changes</button>
-      </div>
-    </form>
-    <hr class="on-sep" style="margin:1rem 0" />
-    <div class="on-stack on-gap-2">
-      <strong class="on-text-sm">Activity &amp; Updates</strong>
-      <div id="m-comments" class="on-stack on-gap-2" style="max-height:10rem;overflow:auto"></div>
-      <form id="modal-comment-form" class="on-row on-gap-2">
-        <input id="m-comment-input" class="on-input" placeholder="Post a status update or comment..." style="flex:1" required />
-        <button class="on-btn" data-size="sm" type="submit">Post</button>
-      </form>
-    </div>
-  `;
-  document.body.appendChild(dlg);
-  dlg.querySelector("#modal-close-btn").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  dlg.querySelector("#modal-edit-form").addEventListener("submit", async (e) => {
+  const itemDlg = document.getElementById("item-modal");
+  itemDlg?.addEventListener("click", (e) => { if (e.target === itemDlg) itemDlg.close(); });
+  document.getElementById("modal-edit-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeItemId) return;
     await api.updateItemsById(activeItemId, {
-      title: dlg.querySelector("#m-title").value.trim(),
-      category: dlg.querySelector("#m-cat").value,
-      priority: dlg.querySelector("#m-pri").value,
-      status: dlg.querySelector("#m-status").value,
-      milestone: dlg.querySelector("#m-mile").value,
-      description: dlg.querySelector("#m-desc").value.trim(),
+      title: document.getElementById("m-title").value.trim(),
+      category: document.getElementById("m-cat").value,
+      priority: document.getElementById("m-pri").value,
+      status: document.getElementById("m-status").value,
+      milestone: document.getElementById("m-mile").value,
+      description: document.getElementById("m-desc").value.trim(),
     });
     toast("Request updated");
-    dlg.close();
+    itemDlg?.close();
     await Promise.all([renderItems(), renderChangelog()]);
   });
-  dlg.querySelector("#modal-comment-form").addEventListener("submit", async (e) => {
+
+  document.getElementById("modal-comment-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeItemId) return;
-    const inp = dlg.querySelector("#m-comment-input");
+    const inp = document.getElementById("m-comment-input");
     const text = inp.value.trim();
     if (!text) return;
     const item = await api.getItemsById(activeItemId);
@@ -391,7 +322,13 @@ function ensureItemModal() {
     renderModalComments(comments);
     renderItems();
   });
-  return dlg;
+}
+
+function openNewRequestModal() {
+  bindModals();
+  const dlg = document.getElementById("new-request-modal");
+  dlg?.showModal();
+  document.getElementById("n-title")?.focus();
 }
 
 function renderModalComments(comments) {
@@ -410,19 +347,19 @@ function renderModalComments(comments) {
 }
 
 async function openItemModal(id) {
+  bindModals();
   const item = await api.getItemsById(id).catch(() => null);
   if (!item) return;
   activeItemId = id;
-  const dlg = ensureItemModal();
-  dlg.querySelector("#m-title").value = item.title || "";
-  dlg.querySelector("#m-cat").value = item.category || "Feature";
-  dlg.querySelector("#m-pri").value = item.priority || "medium";
-  dlg.querySelector("#m-status").value = item.status || "planned";
-  dlg.querySelector("#m-mile").value = item.milestone || "Q1 2026";
-  dlg.querySelector("#m-desc").value = item.description || "";
-  dlg.querySelector("#m-meta").textContent = `ID: ${item.id} · ▲ ${item.votes || 0} votes`;
+  document.getElementById("m-title").value = item.title || "";
+  document.getElementById("m-cat").value = item.category || "Feature";
+  document.getElementById("m-pri").value = item.priority || "medium";
+  document.getElementById("m-status").value = item.status || "planned";
+  document.getElementById("m-mile").value = item.milestone || "Q1 2026";
+  document.getElementById("m-desc").value = item.description || "";
+  document.getElementById("m-meta").textContent = `ID: ${item.id} · ▲ ${item.votes || 0} votes`;
   renderModalComments(item.comments || []);
-  dlg.showModal();
+  document.getElementById("item-modal")?.showModal();
 }
 
 async function seedRoadmap() {

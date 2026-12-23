@@ -46,6 +46,46 @@
     </div>
   </header>
   <main id="router-view" class="app-main"></main>
+  <dialog class="on-dialog" id="new-request-modal" style="max-width:36rem;width:calc(100vw - 2rem)"><div class="on-stack on-gap-3"><div class="on-between"><strong class="on-text-lg">New Roadmap Request</strong><button class="on-btn" data-size="sm" data-variant="ghost" type="button" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div>
+<form class="on-stack on-gap-3" id="new-request-form" action="/api/items" method="post">
+<div class="on-field"><label class="on-label" for="n-title">Title</label><input id="n-title" name="title" class="on-input" type="text" placeholder="e.g. SSO / SAML enterprise login" required /></div>
+<div class="on-grid on-grid-1 on-md-grid-3 on-gap-4">
+<div class="on-field"><label class="on-label" for="n-cat">Category</label><select id="n-cat" name="category" class="on-select"><option value="Feature">Feature</option><option value="Bug">Bug</option><option value="DX">DX</option><option value="Performance">Performance</option><option value="Security">Security</option></select></div>
+<div class="on-field"><label class="on-label" for="n-pri">Priority</label><select id="n-pri" name="priority" class="on-select"><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option><option value="low">Low</option></select></div>
+<div class="on-field"><label class="on-label" for="n-mile">Milestone</label><select id="n-mile" name="milestone" class="on-select"><option value="Q1 2026">Q1 2026</option><option value="Q2 2026">Q2 2026</option><option value="Backlog">Backlog</option></select></div>
+</div>
+<div class="on-field"><label class="on-label" for="n-desc">Specification / Impact</label><textarea id="n-desc" name="description" class="on-textarea" placeholder="Describe customer impact or acceptance criteria..."></textarea></div>
+<div class="on-between on-gap-2 on-wrap">
+<span class="on-badge">Shortcut: press N anywhere</span>
+<button class="on-btn" data-variant="primary" data-size="sm" type="submit">Submit Request</button>
+</div>
+</form>
+</div></dialog>
+<dialog class="on-dialog" id="item-modal" style="max-width:36rem;width:calc(100vw - 2rem)"><div class="on-stack on-gap-3"><div class="on-between"><strong class="on-text-lg">Request Details</strong><button class="on-btn" data-size="sm" data-variant="ghost" type="button" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div>
+<form class="on-stack on-gap-3" id="modal-edit-form" action="/api/items" method="post">
+<div class="on-field"><label class="on-label" for="m-title">Title</label><input id="m-title" name="title" class="on-input" type="text" placeholder="" required /></div>
+<div class="on-grid on-grid-1 on-md-grid-2 on-gap-4">
+<div class="on-field"><label class="on-label" for="m-cat">Category</label><select id="m-cat" name="category" class="on-select"><option value="Feature">Feature</option><option value="Bug">Bug</option><option value="DX">DX</option><option value="Performance">Performance</option><option value="Security">Security</option></select></div>
+<div class="on-field"><label class="on-label" for="m-pri">Priority</label><select id="m-pri" name="priority" class="on-select"><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+<div class="on-field"><label class="on-label" for="m-status">Status</label><select id="m-status" name="status" class="on-select"><option value="planned">Planned</option><option value="in-progress">In Progress</option><option value="shipped">Shipped</option></select></div>
+<div class="on-field"><label class="on-label" for="m-mile">Milestone</label><select id="m-mile" name="milestone" class="on-select"><option value="Q1 2026">Q1 2026</option><option value="Q2 2026">Q2 2026</option><option value="Backlog">Backlog</option></select></div>
+</div>
+<div class="on-field"><label class="on-label" for="m-desc">Specification / Impact</label><textarea id="m-desc" name="description" class="on-textarea" placeholder=""></textarea></div>
+<div class="on-between on-gap-2 on-wrap">
+<span class="on-badge" id="m-meta">ID</span>
+<button class="on-btn" data-variant="primary" data-size="sm" type="submit">Save Changes</button>
+</div>
+</form>
+<hr class="on-sep" />
+<h3>Activity &amp; Updates</h3>
+<div id="m-comments" class="on-stack on-gap-2"><p class="on-muted on-text-sm">No updates yet.</p></div>
+<form class="on-stack on-gap-3" id="modal-comment-form" action="/api/items" method="post">
+<div class="on-row on-gap-2 on-wrap">
+<div class="on-field"><input id="m-comment-input" name="comment" class="on-input" type="text" placeholder="Post a status update or comment..." required /></div>
+<button class="on-btn" data-size="sm" type="submit">Post</button>
+</div>
+</form>
+</div></dialog>
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>
   <script src="https://oniya-labs.github.io/core/assets/oniya-router.js" defer></script>
   <script type="module" src="./app.js"></script>

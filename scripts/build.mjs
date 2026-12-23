@@ -45,7 +45,10 @@ fs.writeFileSync(
   `// Compiled from src/pages/*.oniya.md\nexport default ${JSON.stringify(routesObj, null, 2)};\n`
 );
 
-// 3. Read root frontmatter for shell theme/preset
+// 3. Compile shared Markdown modals + read root frontmatter for shell theme/preset
+const modalsHtml = makeResponsive(
+  renderMarkdown(fs.readFileSync(path.join(pagesDir, "modals.oniya.md"), "utf8")).html
+);
 const indexMeta = renderMarkdown(fs.readFileSync(path.join(srcDir, "index.oniya.md"), "utf8"));
 const theme = indexMeta.theme || "light";
 const preset = indexMeta.preset || "minimal";
@@ -98,6 +101,7 @@ const htmlDoc = `<!doctype html>
     </div>
   </header>
   <main id="router-view" class="app-main"></main>
+  ${modalsHtml}
   <script src="https://oniya-labs.github.io/core/assets/oniya.js" defer></script>
   <script src="https://oniya-labs.github.io/core/assets/oniya-router.js" defer></script>
   <script type="module" src="./app.js"></script>
