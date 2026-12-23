@@ -155,25 +155,25 @@ const htmlDoc = `<!doctype html>
           <span id="sb-api-dot" class="on-badge" data-variant="success" title="Local API Online">Live</span>
         </div>
 
-        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button">+ New Request</button>
+        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button"><i class="on-icon on-icon-plus" aria-hidden="true"></i> New Request</button>
 
         <div class="on-stack on-gap-1">
           <span class="sb-label">Workspace</span>
           <nav class="app-nav" aria-label="Primary">
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span>Insights</span><span id="nav-count-votes" class="on-badge">0▲</span></a>
-            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/"><span class="on-row on-gap-2"><i class="on-icon on-icon-layers" aria-hidden="true"></i>Roadmap</span><span id="nav-count-roadmap" class="on-badge">0</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog"><span class="on-row on-gap-2"><i class="on-icon on-icon-git-branch" aria-hidden="true"></i>Changelog</span><span id="nav-count-changelog" class="on-badge">3</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights"><span class="on-row on-gap-2"><i class="on-icon on-icon-bar-chart" aria-hidden="true"></i>Insights</span><span id="nav-count-votes" class="on-badge">0</span></a>
+            <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api"><span class="on-row on-gap-2"><i class="on-icon on-icon-code" aria-hidden="true"></i>API &amp; Data</span><span class="on-badge">v0.5.3</span></a>
           </nav>
         </div>
 
         <div class="on-stack on-gap-1">
           <span class="sb-label">Quick Views</span>
           <nav class="app-nav" aria-label="Quick Views">
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
-            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span>All Requests</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="urgent" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-zap" aria-hidden="true"></i>High &amp; Critical</span><span id="nav-count-urgent" class="on-badge" data-variant="warning">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="q1" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-calendar" aria-hidden="true"></i>Q1 2026 Cycle</span><span id="nav-count-q1" class="on-badge">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="voted" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-star" aria-hidden="true"></i>My Upvoted</span><span id="nav-count-upvoted" class="on-badge">0</span></button>
+            <button class="on-btn" data-variant="ghost" data-size="sm" data-quick-view="reset" type="button"><span class="on-row on-gap-2"><i class="on-icon on-icon-inbox" aria-hidden="true"></i>All Requests</span></button>
           </nav>
         </div>
 

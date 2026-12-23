@@ -115,7 +115,7 @@ function updateStats(allItems) {
   const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
   setText("nav-count-roadmap", total);
   setText("nav-count-changelog", 3 + shipped);
-  setText("nav-count-votes", `${totalVotes}▲`);
+  setText("nav-count-votes", `${totalVotes} votes`);
   setText("nav-count-urgent", allItems.filter((i) => i.priority === "critical" || i.priority === "high").length);
   setText("nav-count-q1", q1Items.length);
   setText("nav-count-upvoted", allItems.filter((i) => voted.has(i.id)).length);
@@ -148,7 +148,7 @@ function renderCard(it, voted, compact = false) {
           <span class="kb-key">${escapeHtml(key)}</span>
           <span class="on-badge" ${PRIORITY_VARIANT[pri] ? `data-variant="${PRIORITY_VARIANT[pri]}"` : ""}>${PRIORITY_LABEL[pri] || "Medium"}</span>
         </div>
-        <button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button" title="${isVoted ? "Remove vote" : "Upvote"}">▲ ${Number(it.votes) || 0}</button>
+        <button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button" title="${isVoted ? "Remove vote" : "Upvote"}"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0}</button>
       </div>
       <strong style="font-size:0.9375rem;line-height:1.35">${escapeHtml(it.title)}</strong>
       ${it.description ? `<p class="on-text-xs on-muted" style="margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45">${escapeHtml(it.description)}</p>` : ""}
@@ -160,9 +160,9 @@ function renderCard(it, voted, compact = false) {
         </div>
         <div class="on-row on-gap-1">
           ${it.requester ? `<span class="on-text-xs on-muted">${escapeHtml(it.requester)}</span>` : ""}
-          ${commentsCount ? `<span class="on-text-xs on-muted">💬 ${commentsCount}</span>` : ""}
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button" title="Quick Edit Modal">✎</button>
-          <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}">→</button>
+          ${commentsCount ? `<span class="on-row on-gap-1 on-text-xs on-muted"><i class="on-icon on-icon-file-text" aria-hidden="true"></i>${commentsCount}</span>` : ""}
+          <button class="on-btn" data-size="sm" data-variant="ghost" data-inspect="${escapeHtml(it.id)}" type="button" title="Quick Edit Modal"><i class="on-icon on-icon-edit" aria-hidden="true"></i></button>
+          <button class="on-btn" data-size="sm" data-variant="ghost" data-toggle="${escapeHtml(it.id)}" data-status="${escapeHtml(status)}" type="button" title="Move to ${STATUS_LABEL[nextStatus]}"><i class="on-icon on-icon-arrow-right" aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -229,7 +229,7 @@ async function renderItems() {
               </div>
               <span class="on-text-xs on-muted">${STATUS_DESC[col]}</span>
             </div>
-            <button class="on-btn" data-size="sm" data-variant="ghost" data-add-status="${col}" type="button" title="Add to ${STATUS_LABEL[col]}">+</button>
+            <button class="on-btn" data-size="sm" data-variant="ghost" data-add-status="${col}" type="button" title="Add to ${STATUS_LABEL[col]}"><i class="on-icon on-icon-plus" aria-hidden="true"></i></button>
           </div>
           <div class="on-stack on-gap-2">
             ${colItems.length
@@ -286,7 +286,7 @@ async function renderItems() {
                 <td><span class="on-badge" data-variant="${STATUS_VARIANT[status] || "accent"}">${STATUS_LABEL[status] || escapeHtml(status)}</span></td>
                 <td><span class="on-badge" ${PRIORITY_VARIANT[pri] ? `data-variant="${PRIORITY_VARIANT[pri]}"` : ""}>${PRIORITY_LABEL[pri] || "Medium"}</span></td>
                 <td class="on-text-xs">${escapeHtml(it.milestone || "Q1 2026")}</td>
-                <td><button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button">▲ ${Number(it.votes) || 0}</button></td>
+                <td><button class="on-btn" data-size="sm" data-variant="${isVoted ? "primary" : ""}" data-upvote="${escapeHtml(it.id)}" data-votes="${Number(it.votes) || 0}" type="button"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0}</button></td>
               </tr>
             `;
           }).join("")}
@@ -333,7 +333,7 @@ async function renderChangelog() {
         </div>
         <div class="on-row on-gap-2">
           <span class="on-text-xs on-muted">${escapeHtml(c.date)}</span>
-          <a class="on-btn" data-size="sm" data-variant="ghost" href="${c.issueId ? `#/issue/${escapeHtml(c.issueId)}` : `#/release/${c.slug}`}" data-on-link="${c.issueId ? `/issue/${escapeHtml(c.issueId)}` : `/release/${c.slug}`}">View Details →</a>
+          <a class="on-btn" data-size="sm" data-variant="ghost" href="${c.issueId ? `#/issue/${escapeHtml(c.issueId)}` : `#/release/${c.slug}`}" data-on-link="${c.issueId ? `/issue/${escapeHtml(c.issueId)}` : `/release/${c.slug}`}">View Details <i class="on-icon on-icon-arrow-right" aria-hidden="true"></i></a>
         </div>
       </div>
       ${c.notes ? `<p class="on-text-xs on-muted" style="margin:0">${escapeHtml(c.notes)}</p>` : ""}
@@ -468,7 +468,7 @@ async function openItemModal(id) {
   document.getElementById("m-status").value = item.status || "planned";
   document.getElementById("m-mile").value = item.milestone || "Q1 2026";
   document.getElementById("m-desc").value = item.description || "";
-  document.getElementById("m-meta").textContent = `${item.key || item.id} · ${relativeTime(item.createdAt)} · ▲ ${item.votes || 0} votes`;
+  document.getElementById("m-meta").textContent = `${item.key || item.id} · ${relativeTime(item.createdAt)} · ${item.votes || 0} votes`;
   renderModalComments(item.comments || []);
   document.getElementById("item-modal")?.showModal();
 }
@@ -526,7 +526,7 @@ async function renderInsights() {
           <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
           <span class="on-badge" data-variant="${STATUS_VARIANT[it.status || "planned"]}">${STATUS_LABEL[it.status || "planned"]}</span>
         </div>
-        <span class="on-badge" data-variant="accent">▲ ${Number(it.votes) || 0} votes</span>
+        <span class="on-badge" data-variant="accent"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0} votes</span>
       </div>
     `).join("")
     : '<p class="on-muted on-text-sm">No requests yet.</p>';
@@ -707,11 +707,15 @@ async function bindIssueDetailView(id) {
   document.getElementById("d-mile").value = item.milestone || "Q1 2026";
   document.getElementById("d-meta").textContent = `Created ${relativeTime(item.createdAt)}`;
 
+  const backBtn = document.getElementById("issue-back-btn");
+  if (backBtn) backBtn.innerHTML = '<i class="on-icon on-icon-arrow-left" aria-hidden="true"></i> Back to Roadmap';
+  const copyBtn = document.getElementById("issue-copy-link");
+  if (copyBtn) copyBtn.innerHTML = '<i class="on-icon on-icon-copy" aria-hidden="true"></i> Copy Link';
   const voteBtn = document.getElementById("issue-upvote-btn");
   const syncVoteBtn = (votes) => {
     const voted = getVoted().has(item.id);
     if (voteBtn) {
-      voteBtn.textContent = `▲ ${votes}`;
+      voteBtn.innerHTML = `<i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${votes}`;
       voteBtn.dataset.variant = voted ? "primary" : "";
     }
   };
@@ -785,6 +789,8 @@ async function bindIssueDetailView(id) {
 
 // Release Detail Page (#/release/<version>)
 async function bindReleaseDetailView(rawVer) {
+  const relBack = document.getElementById("release-back-btn");
+  if (relBack) relBack.innerHTML = '<i class="on-icon on-icon-arrow-left" aria-hidden="true"></i> Back to Changelog';
   const version = decodeURIComponent(rawVer || "");
   const [logs, items] = await Promise.all([
     api.getChangelog().catch(() => []),
@@ -817,7 +823,7 @@ async function bindReleaseDetailView(rawVer) {
               <a href="#/issue/${escapeHtml(it.id)}" data-on-link="/issue/${escapeHtml(it.id)}" style="font-weight:600;color:inherit;text-decoration:none">${escapeHtml(it.title)}</a>
               <span class="on-badge">${escapeHtml(it.category || "Feature")}</span>
             </div>
-            <span class="on-badge" data-variant="success">▲ ${Number(it.votes) || 0} votes</span>
+            <span class="on-badge" data-variant="success"><i class="on-icon on-icon-chevron-up" aria-hidden="true"></i> ${Number(it.votes) || 0} votes</span>
           </div>
         `).join("")
       : '<p class="on-muted on-text-sm">No shipped roadmap items linked yet.</p>';

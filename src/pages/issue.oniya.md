@@ -2,11 +2,11 @@
 title: Issue Details — ShipLog
 ---
 :::between
-:::button id="issue-back-btn" size="sm" variant="ghost" href="#/" label="← Back to Roadmap"
+:::button id="issue-back-btn" size="sm" variant="ghost" href="#/" label="Back to Roadmap"
 :::row
 :::badge id="issue-key-badge" label="SHIP" variant="accent"
 :::button id="issue-copy-link" size="sm" variant="ghost" label="Copy Link"
-:::button id="issue-upvote-btn" size="sm" label="▲ 0"
+:::button id="issue-upvote-btn" size="sm" label="0"
 :::
 :::
 

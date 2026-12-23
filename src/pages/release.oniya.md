@@ -2,7 +2,7 @@
 title: Release Notes — ShipLog
 ---
 :::between
-:::button id="release-back-btn" size="sm" variant="ghost" href="#/changelog" label="← Back to Changelog"
+:::button id="release-back-btn" size="sm" variant="ghost" href="#/changelog" label="Back to Changelog"
 :::badge id="release-version-badge" label="Release" variant="success"
 :::
 
