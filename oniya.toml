@@ -1,12 +1,11 @@
 [project]
 name = "shiplog"
 version = "0.1.0"
-oniya = "0.5.3"
+oniya = "0.7.0"
 
 [build]
 src = "src"
 out = "dist"
-command = "node scripts/build.mjs"
 
 [pwa]
 name = "ShipLog"
