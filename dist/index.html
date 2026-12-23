@@ -24,10 +24,34 @@
     }
     h1, h2, h3, .on-card-title { letter-spacing: -0.025em; }
     .on-mono, code { font-family: var(--on-font-mono); }
-    .app-header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--on-border); background: color-mix(in oklch, var(--on-bg) 90%, transparent); backdrop-filter: blur(12px); }
-    .app-inner { max-width: 82rem; margin: 0 auto; padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-    .app-main { max-width: 82rem; margin: 0 auto; padding: 1.75rem 1.5rem 4rem; }
+    /* Enterprise Sidebar Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+    .app-sidebar {
+      width: 15.5rem;
+      flex-shrink: 0;
+      border-right: 1px solid var(--on-border);
+      background: var(--on-surface);
+      padding: 1.15rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .app-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+    .app-nav a { justify-content: flex-start; width: 100%; font-weight: 500; }
     .app-nav a[aria-current="page"] { background: var(--on-accent); color: var(--on-accent-fg); }
+    .app-content { flex: 1; min-width: 0; }
+    .app-main { max-width: 82rem; margin: 0 auto; padding: 1.75rem 2rem 4rem; }
+    @media (max-width: 900px) {
+      .app-shell { flex-direction: column; }
+      .app-sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--on-border); padding: 0.85rem 1rem; }
+      .app-nav { flex-direction: row; flex-wrap: wrap; }
+      .app-nav a { width: auto; }
+      .app-main { padding: 1.25rem 1rem 3rem; }
+    }
     #roadmap-card .on-between { align-items: center; gap: 0.75rem; }
     #roadmap-card .on-field { margin: 0; min-width: 8.25rem; }
     #roadmap-card #search-input { min-width: 14rem; }
@@ -44,49 +68,63 @@
   <script>try{var t=localStorage.getItem("on-theme"),p=localStorage.getItem("on-preset");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-on-theme",t);if(p==="default")document.documentElement.removeAttribute("data-on-preset");else if(p)document.documentElement.setAttribute("data-on-preset",p);}catch(e){}</script>
 </head>
 <body>
-  <header class="app-header">
-    <div class="app-inner">
-      <div class="on-row on-gap-3 on-wrap">
-        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit">
-          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.15rem" aria-hidden="true"></i>
-          <strong>ShipLog</strong>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <div class="on-stack on-gap-4">
+        <a href="#/" data-on-link="/" class="on-row on-gap-2" style="text-decoration:none;color:inherit;padding:0.25rem 0.35rem">
+          <i class="on-icon on-icon-sparkles" style="--on-icon-size:1.25rem;color:var(--on-accent)" aria-hidden="true"></i>
+          <div class="on-stack" style="gap:0">
+            <strong style="font-size:1rem;line-height:1.2">ShipLog</strong>
+            <span class="on-text-xs on-muted">Q1 2026 · v0.5.3</span>
+          </div>
         </a>
-        <nav class="on-row on-gap-1 app-nav" aria-label="Primary">
+
+        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" style="width:100%" type="button">+ New Request</button>
+
+        <nav class="app-nav" aria-label="Primary">
           <a class="on-btn" data-variant="ghost" data-size="sm" href="#/" data-on-link="/">Roadmap</a>
           <a class="on-btn" data-variant="ghost" data-size="sm" href="#/changelog" data-on-link="/changelog">Changelog</a>
           <a class="on-btn" data-variant="ghost" data-size="sm" href="#/insights" data-on-link="/insights">Insights</a>
           <a class="on-btn" data-variant="ghost" data-size="sm" href="#/api" data-on-link="/api">API &amp; Data</a>
         </nav>
       </div>
-      <div class="on-row on-gap-2 on-wrap">
-        <button id="open-new-modal-btn" class="on-btn" data-variant="primary" data-size="sm" type="button">+ New Request</button>
-        <select id="preset-select" class="on-select" aria-label="Preset" style="width:auto;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value);try{localStorage.setItem('on-preset',this.value);}catch(e){}">
-          <option value="default">Default</option>
-          <option value="minimal">Minimal</option>
-          <option value="swiss">Swiss</option>
-          <option value="obsidian">Obsidian</option>
-          <option value="nordic">Nordic</option>
-          <option value="classic">Classic</option>
-          <option value="platinum">Platinum</option>
-          <option value="espresso">Espresso</option>
-          <option value="matcha">Matcha</option>
-          <option value="ocean">Ocean</option>
-          <option value="brutal">Brutal</option>
-          <option value="blueprint">Blueprint</option>
-          <option value="newspaper">Newspaper</option>
-          <option value="glass">Glass</option>
-          <option value="pastel">Pastel</option>
-          <option value="arcade">Arcade</option>
-          <option value="comic">Comic</option>
-          <option value="cyberpunk">Cyberpunk</option>
-          <option value="terminal">Terminal</option>
-        </select>
+
+      <div class="on-stack on-gap-2" style="border-top:1px solid var(--on-border);padding-top:0.85rem">
+        <div class="on-row on-gap-2">
+          <select id="preset-select" class="on-select" aria-label="Preset" style="flex:1;height:2rem;padding:0 1.75rem 0 0.6rem;font-size:0.8125rem" onchange="Oniya.setPreset(this.value);try{localStorage.setItem('on-preset',this.value);}catch(e){}">
+            <option value="default">Default</option>
+            <option value="minimal">Minimal</option>
+            <option value="swiss">Swiss</option>
+            <option value="obsidian">Obsidian</option>
+            <option value="nordic">Nordic</option>
+            <option value="classic">Classic</option>
+            <option value="platinum">Platinum</option>
+            <option value="espresso">Espresso</option>
+            <option value="matcha">Matcha</option>
+            <option value="ocean">Ocean</option>
+            <option value="brutal">Brutal</option>
+            <option value="blueprint">Blueprint</option>
+            <option value="newspaper">Newspaper</option>
+            <option value="glass">Glass</option>
+            <option value="pastel">Pastel</option>
+            <option value="arcade">Arcade</option>
+            <option value="comic">Comic</option>
+            <option value="cyberpunk">Cyberpunk</option>
+            <option value="terminal">Terminal</option>
+          </select>
+          <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
+        </div>
         <script>try{var ps=document.getElementById("preset-select"),sp=localStorage.getItem("on-preset")||document.documentElement.getAttribute("data-on-preset")||"default";if(ps)ps.value=sp;}catch(e){}</script>
-        <button class="on-btn" data-size="sm" data-on-theme-toggle type="button">Theme</button>
+        <div class="on-between on-text-xs on-muted" style="padding:0 0.25rem">
+          <span><code class="on-mono">/</code> Search · <code class="on-mono">N</code> New</span>
+          <a href="./openapi.json" target="_blank" style="color:inherit">OpenAPI</a>
+        </div>
       </div>
+    </aside>
+    <div class="app-content">
+      <main id="router-view" class="app-main"></main>
     </div>
-  </header>
-  <main id="router-view" class="app-main"></main>
+  </div>
   <dialog class="on-dialog" id="new-request-modal" style="max-width:36rem;width:calc(100vw - 2rem)"><div class="on-stack on-gap-3"><div class="on-between"><strong class="on-text-lg">New Roadmap Request</strong><button class="on-btn" data-size="sm" data-variant="ghost" type="button" onclick="this.closest('dialog').close()" aria-label="Close">✕</button></div>
 <form class="on-stack on-gap-3" id="new-request-form" action="/api/items" method="post">
 <div class="on-field"><label class="on-label" for="n-title">Title</label><input id="n-title" name="title" class="on-input" type="text" placeholder="e.g. SSO / SAML enterprise login" required /></div>
